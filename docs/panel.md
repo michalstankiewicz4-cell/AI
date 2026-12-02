@@ -5,7 +5,7 @@ Panel jest bez logowania i ma postać jednej strony (`index.html`). Zakładki pr
 | Zakładka | Plik | Ustawienia w zakładce |
 |---|---|---|
 | Pulpit | `js/panels/dashboard.js` | – |
-| Research | `js/panels/research.js` | ustawienia każdego źródła (rodzaj, adres, opis, tekst ogólny; przy ELI wydawnictwo, lata, filtr tytułów) |
+| Research | `js/panels/research.js` | ustawienia każdego źródła (rodzaj, adres, opis, tekst ogólny; przy ELI wydawnictwo, lata, filtr tytułów); adres katalogu tekstów jednolitych (w oknie *Pakiet z katalogu t.j.*) |
 | Dokumenty | `js/panels/documents.js` | – |
 | Formatowanie | `js/panels/formatting.js` | Ustawienia formatowania (reguły, dodatkowe znaki, progi) |
 | Nauka | `js/panels/pretrain.js` | budowa sieci, kroki, tempo, udział tekstu ogólnego, urządzenie |
@@ -16,7 +16,7 @@ Panel jest bez logowania i ma postać jednej strony (`index.html`). Zakładki pr
 | Ustawienia | `js/panels/settings.js` | nazwa, znaczniki rozmowy, GitHub (repo, gałąź, token) |
 | Logi | `js/panels/logs.js` | – |
 | Pomoc | `js/panels/help.js` | – |
-| czat (okno) | `js/chat/widget.js` | ⚙: temperatura, długość odpowiedzi, pamięć rozmowy, zapisywanie |
+| czat (okno) | `js/chat/widget.js` | ⚙: temperatura, długość odpowiedzi, pamięć rozmowy, fragmenty z biblioteki, sprawdzanie przepisów w odpowiedzi, zapisywanie |
 
 ## Pulpit
 Na górze karta **Profil**: wybór profilu albo „Wszystkie profile”, *Nowy profil* / *Edytuj profil* / *Usuń profil* (nazwa, kategorie dokumentów, tekst ogólny, szablon sieci: mała, średnia, duża). Przy wybranym profilu Dokumenty, Formatowanie, Rozmowy wzorcowe i Modele pokazują jego zawartość (pasek „Profil: …” z *Pokaż wszystko*), Nauka i Dostrajanie używają jego danych i ustawień, a nowe dokumenty, rozmowy i modele należą do niego same; nazwa profilu jest w górnym pasku. Niżej siedem ponumerowanych kafelków-kroków (1 Research, 2 Dokumenty, 3 Formatowanie, 4 Nauka, 5 Rozmowy wzorcowe, 6 Dostrajanie, 7 Rozmowa i poprawki) ze stanem: źródła w Researchu (ile, ile dokumentów do pobrania po ostatnim sprawdzeniu, ile niedostępnych), ile dokumentów, ile czeka na sprawdzenie, modele bazowe i dostrojone, rozmowy wzorcowe, odpowiedzi do oceny. Do tego aktywny model i informacje o komputerze (karta graficzna, trwająca nauka).
@@ -30,7 +30,7 @@ Na górze karta **Profil**: wybór profilu albo „Wszystkie profile”, *Nowy p
   - stenogramy Sejmu: dni posiedzeń, które już się odbyły (najnowsze 20), PDF stenogramu z *Pobierz* / *Pobierz wszystkie nowe*;
   - Wikipedia: liczba artykułów, wybór ile losowych artykułów pobrać, *Pobierz losowe artykuły*;
   - API (JSON): czy działa, liczba pozycji (i wszystkich), pierwsze pozycje, zmiana od poprzedniego sprawdzenia.
-- **Znane źródła do dodania** – wbudowany katalog (ELI DU/MP, UOKiK, UODO, KNF, ZUS, KIS/EUREKA, SAOS, API Sejmu: druki, procesy legislacyjne, interpelacje; ogólne: stenogramy Sejmu, Wikipedia) z przyciskami *Dodaj* i *Dodaj wszystkie*; dodane znikają z katalogu.
+- **Znane źródła do dodania** – wbudowany katalog (ELI DU/MP, UOKiK, UODO, KNF, ZUS, KIS/EUREKA, SAOS, API Sejmu: druki, procesy legislacyjne, interpelacje; akty UE – Cellar, Sąd Najwyższy, Portal Orzeczeń Sądów Powszechnych, CBOSA; ogólne: stenogramy Sejmu, Wikipedia) z przyciskami *Dodaj* i *Dodaj wszystkie*; dodane znikają z katalogu.
 - **Pakiety tematyczne** – gotowe zestawy do dziedziny (wbudowane: Prawo pracy, Prawo bankowe i kredyty): *Dodaj źródła pakietu*, *Pobierz akty pakietu* (po ELI, ze sprawdzeniem tytułu), *Pobierz hasła Wikipedii* (tekst ogólny), *Dodaj pytania do rozmów wzorcowych* (szkielety do uzupełnienia), *Sprawdź nowe teksty jednolite* (z podmianą w pakiecie i oznaczeniem starej wersji jako „nieaktualny”); wynik przy każdej pozycji, licznik „Brakuje”, już pobrane pomijane. Własne pakiety: *Nowy pakiet*, *Edytuj pakiet* (także wbudowany – kopia; *Przywróć wbudowany*), *Zapisz pakiet do pliku*, *Wczytaj pakiet z pliku*. *Pakiet z katalogu t.j.*: wybór dziedziny prawa (DR-01 … DR-15) z katalogu obowiązujących tekstów jednolitych, akty główne albo wszystkie, podgląd; pakiet ma *Odśwież z katalogu* (nowe numery t.j. z *Pobierz nowy t.j. i oznacz stary*, nowe i usunięte akty). *Sprawdź zmiany po t.j.* przy każdym pakiecie pyta API ELI o nowelizacje ogłoszone po tekście jednolitym aktów z biblioteki.
 - **Po numerze albo sygnaturze** – źródła *Prawo UE – Cellar* (numer CELEX), *Sąd Najwyższy* i *Portal Orzeczeń Sądów Powszechnych* (sygnatura) mają pole i *Pobierz*; *CBOSA* jest tylko stroną (wyszukiwarka wymaga sesji).
 - **SAOS** – przy źródle API z saos.org.pl lista orzeczeń z *Pobierz* i *Pobierz wszystkie nowe orzeczenia* (pełna treść do biblioteki, kategoria *orzeczenie*).
@@ -82,4 +82,4 @@ Zdarzenia i błędy z czasem (do sekundy), ważnością, obszarem i wersją pane
 Działy z opisem, przykładami „przed → po” (dla reguł formatowania liczonymi na żywo przez prawdziwą regułę), tabelami porównań i schematem modelu z ponumerowanymi objaśnieniami. Adres `#pomoc/<temat>`. Ikona [?] w panelu prowadzi do odpowiedniego działu.
 
 ## Czat
-Ikona w prawym dolnym rogu. Odpowiada aktywny model. Wiadomość przechodzi przez to samo formatowanie co dane do nauki. Pod każdą odpowiedzią są oceny: ✓ dobra, ✎ popraw (wpisujesz poprawną), ✗ błędna. ⚙ otwiera ustawienia rozmowy, ＋ zaczyna nową rozmowę.
+Ikona w prawym dolnym rogu. Odpowiada aktywny model. Wiadomość przechodzi przez to samo formatowanie co dane do nauki. Pod każdą odpowiedzią są oceny: ✓ dobra, ✎ popraw (wpisujesz poprawną), ✗ błędna. ⚙ otwiera ustawienia rozmowy, ＋ zaczyna nową rozmowę. Pod odpowiedzią są też **fragmenty z biblioteki** (dokładny tekst pasujących przepisów; przy aktach – podpis przepisu i otwarcie w „Strukturze”) i **sprawdzenie przepisów** powołanych w odpowiedzi: ✓ jest w bibliotece, ✗ akt jest, ale nie ma takiego artykułu, ? nie da się sprawdzić.

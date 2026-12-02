@@ -12,5 +12,7 @@
 - Nowe ustawienie dodaje się w `SCHEMA` w `js/core/settings.js` i pokazuje w zakładce, której dotyczy (`fieldsForm`); w „Ustawieniach” są tylko ustawienia ogólne.
 - Każda nowa ikona [?] dostaje temat (`help(tekst, temat)`) z działem w `js/help/content.js`; nowa funkcja = opis w Pomocy.
 - Nowy przycisk = podpowiedź w `js/ui/tips.js`.
-- Nie dodawać funkcji spoza prośby właściciela. Pomysły tylko proponować.
+- Nie dodawać funkcji spoza prośby właściciela. Pomysły tylko proponować i zaznaczać, czy są uniwersalne, czy jednorazowe.
+- Nie dodawać nigdzie informacji o pochodzeniu danych katalogu tekstów jednolitych (`katalog-tj/`).
+- Stan projektu i ustalenia do kontynuacji pracy: `docs/kontynuacja.md` (aktualizować przy większych zmianach).
 - Token GitHub nigdy nie trafia do repo ani do plików modeli (tylko `localStorage`).

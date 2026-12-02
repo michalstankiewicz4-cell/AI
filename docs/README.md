@@ -4,6 +4,7 @@ Dokumentacja techniczna. Opis dla użytkownika, z przykładami i porównaniami, 
 
 | Plik | Zawartość |
 |---|---|
+| [kontynuacja.md](kontynuacja.md) | **start dla nowej osoby lub nowego konta**: stan projektu, ustalenia z właścicielem, sposób pracy, rzeczy otwarte |
 | [panel.md](panel.md) | zakładki panelu krok po kroku: co robi każda, skąd bierze dane, dokąd je oddaje |
 | [architektura.md](architektura.md) | warstwy kodu, moduły w każdym folderze, protokół wątku silnika, adresy, baza, Pomoc |
 | [dane.md](dane.md) | dokumenty: formaty, odczyt (Word, PDF, OCR), reguły formatowania, statystyki, statusy; rozmowy wzorcowe |

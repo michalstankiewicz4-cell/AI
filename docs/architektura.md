@@ -141,7 +141,7 @@ Każda zakładka to obiekt `{ id, title, stage?, icon, render(root, rerender, ar
 | `index.html` | jedyna strona: style, motyw ustawiany przed wczytaniem (bez mignięcia), `js/main.js` |
 | `favicon.svg` | ikonka karty |
 | `package.json` | moduły ES, skrót `npm test` |
-| `docs/` | dokumentacja techniczna (spis w [README.md](README.md)) |
+| `docs/` | dokumentacja techniczna (spis w [README.md](README.md)); `kontynuacja.md` – stan projektu i ustalenia do przejęcia pracy |
 | `tests/` | testy Node (`*.test.js`, `run.js`) i w przeglądarce (`e2e/*.e2e.mjs`); opis w [testy.md](testy.md) |
 | `katalog-tj/` | kopia katalogu tekstów jednolitych: `dziedziny.json` (15 dziedzin) i `dr-NN.json` (akty: tytuł, ELI, akt główny, zmiany po t.j.) – czytana przez „Pakiet z katalogu t.j.” |
 | `tools/katalog-tj.mjs` | skrypt Node: `sprawdz` / `aktualizuj` kopię `katalog-tj/` z API ELI (nowszy t.j., zmiany po t.j.); opis w [dane.md](dane.md) |

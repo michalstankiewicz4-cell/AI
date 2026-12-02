@@ -2,6 +2,10 @@
 
 Format: wersja programu (`app`), data, zmiany. Wersje składowe w nawiasie, gdy się zmieniły. Zasady w [docs/wersjonowanie.md](docs/wersjonowanie.md).
 
+## 0.17.2 – 2026-12-02
+
+- Dokumentacja: nowy plik `docs/kontynuacja.md` (stan projektu, ustalenia, sposób pracy, rzeczy otwarte – do przejęcia pracy na innym koncie); uzupełnione README (struktura: `katalog-tj/`, `tools/`), `docs/panel.md` (nowe źródła, ustawienia czatu, sprawdzanie przepisów), spis `docs/README.md`, CLAUDE.md.
+
 ## 0.17.1 – 2026-12-02
 
 - Ustawienia: przy wczytaniu zostają tylko pola, które program zna – ustawienia usunięte z programu znikają z bazy przeglądarki i z eksportu danych.

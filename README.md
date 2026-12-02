@@ -5,6 +5,7 @@ Własna sieć neuronowa (transformer), która najpierw uczy się języka prawneg
 - **Strona:** https://michalstankiewicz4-cell.github.io/AI/
 - **Wersja:** `js/version.js`, historia zmian w [CHANGELOG.md](CHANGELOG.md)
 - **Dokumentacja:** [docs/](docs/README.md), a dla użytkownika zakładka **Pomoc** w panelu (ikona [?] przy każdej funkcji prowadzi do odpowiedniego działu)
+- **Kontynuacja pracy** (nowa osoba, nowe konto): [docs/kontynuacja.md](docs/kontynuacja.md)
 
 ## Jak to działa
 
@@ -46,8 +47,9 @@ js/
   version.js            wersje: program, silnik, reguły formatowania, format modelu, schemat bazy
   core/                 logika bez interfejsu: baza, ustawienia, klient silnika, stan nauki, modele,
                         dokumenty (z mieszaniem tekstu ogólnego), rozmowy wzorcowe, historia rozmów, GitHub,
-                        przenoszenie danych (sync), źródła Researchu (sources), logi (log)
-  reader/               odczyt plików: tekst/HTML/MD, Word/ODT/RTF (+ ZIP), PDF, OCR z wykrywaniem położenia
+                        przenoszenie danych (sync), źródła Researchu (sources), logi (log), struktura aktów,
+                        tabela problemów, katalog tekstów jednolitych (tjcatalog)
+  reader/               odczyt plików: tekst/HTML/MD (strona aktu z ELI), Word/ODT/RTF (+ ZIP), PDF, OCR z wykrywaniem położenia
   cleaner/              formatowanie: reguły, raport, rozmowy wzorcowe
   engine/               silnik sieci w wątku w tle: transformer, BPE, GPU, szybkie generowanie
   panels/               zakładki panelu
@@ -55,6 +57,8 @@ js/
   help/                 treść Pomocy i schemat modelu
   ui/                   elementy interfejsu, modals/ (publikacja, wczytywanie z GitHub, statystyki)
 vendor/                 Tesseract.js (OCR) i pdf.js – biblioteki zewnętrzne z licencjami
+katalog-tj/             kopia katalogu tekstów jednolitych (15 dziedzin) dla „Pakiet z katalogu t.j.”
+tools/                  skrypty Node: katalog-tj.mjs (sprawdzanie i aktualizacja katalogu z API ELI)
 docs/                   dokumentacja techniczna
 tests/                  testy Node (node tests/run.js) i w przeglądarce (tests/e2e/)
 models/, data/          tworzone przy publikacji na GitHub
@@ -71,6 +75,8 @@ python -m http.server 8000      # potem http://localhost:8000
 ```
 
 Testy: [docs/testy.md](docs/testy.md). W skrócie: `node tests/run.js` (Node 18+) oraz `node tests/e2e/panel.e2e.mjs`, `ocr.e2e.mjs` i `research.e2e.mjs` (Playwright).
+
+Katalog tekstów jednolitych: `node tools/katalog-tj.mjs sprawdz` (co jest nieaktualne) i `node tools/katalog-tj.mjs aktualizuj` (zapis do `katalog-tj/`) – opis w [docs/dane.md](docs/dane.md).
 
 ## Pochodzenie
 
