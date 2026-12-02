@@ -74,7 +74,10 @@ const listeners = new Set();
 export async function loadSettings() {
   const saved = await db.kvGet('settings'), d = defaults();
   cur = d;
-  if (saved) for (const g in d) Object.assign(cur[g], saved[g] || {});
+  // tylko pola z SCHEMA: ustawienia usunięte z programu nie zostają w bazie ani w eksporcie danych
+  let extra = false;
+  if (saved) for (const g in saved) for (const k in saved[g] || {}) { if (cur[g] && k in cur[g]) cur[g][k] = saved[g][k]; else extra = true; }
+  if (extra) await db.kvSet('settings', cur);
   return cur;
 }
 export const settings = () => cur;

@@ -2,6 +2,10 @@
 
 Format: wersja programu (`app`), data, zmiany. Wersje składowe w nawiasie, gdy się zmieniły. Zasady w [docs/wersjonowanie.md](docs/wersjonowanie.md).
 
+## 0.17.1 – 2026-12-02
+
+- Ustawienia: przy wczytaniu zostają tylko pola, które program zna – ustawienia usunięte z programu znikają z bazy przeglądarki i z eksportu danych.
+
 ## 0.17.0 – 2026-12-02
 
 - Katalog tekstów jednolitych jest teraz kopią w tym repozytorium (`katalog-tj/`: 15 dziedzin, ok. 3,2 tys. aktów) i jest czytany z tej samej strony. Ustawienie Researchu „Adres katalogu tekstów jednolitych” (domyślnie `katalog-tj/`) zastępuje wcześniejsze ustawienia repozytorium.

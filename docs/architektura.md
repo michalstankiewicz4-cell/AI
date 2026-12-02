@@ -28,7 +28,7 @@ panels/ + chat/ + ui/  ──►  core/  ──►  engine/worker.js (wątek w t
 | Plik | Rola |
 |---|---|
 | `db.js` | IndexedDB: `documents`, `dialogs`, `conversations`, `models`, `sources`, `logs`, `kv`; `clearAll` (reset bez ruszania localStorage) |
-| `settings.js` | `SCHEMA` (pola, opisy, wartości domyślne), zapis, opcje formatowania, znaczniki |
+| `settings.js` | `SCHEMA` (pola, opisy, wartości domyślne), zapis (przy wczytaniu zostają tylko pola z `SCHEMA`), opcje formatowania, znaczniki |
 | `ai.js` | klient wątku silnika: zapytania, zadania nauki, wczytywanie modeli do wątku |
 | `training.js` | stan nauki niezależny od zakładek; po zakończeniu zapisuje model |
 | `models.js` | modele w bazie, aktywny model, plik modelu (eksport/import), bity na znak |
