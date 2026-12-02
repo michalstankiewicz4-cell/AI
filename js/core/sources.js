@@ -1,6 +1,6 @@
 // Research: źródła dokumentów (strony www i API ELI Sejmu), sprawdzanie ich i pobieranie dokumentów do biblioteki.
 //
-// rekord źródła: { id, name, url, kind: 'www' | 'eli' | 'api' | 'steno' | 'wiki', general (tekst ogólny), description, addedAt,
+// rekord źródła: { id, name, url, kind: 'www' | 'eli' | 'api' | 'steno' | 'wiki' | 'celex' | 'sn' | 'msportal', general (tekst ogólny), description, addedAt,
 //                  eli?: { publisher: 'DU'|'MP', years: '2024, 2025', filter: 'kodeks, ustawa' },
 //                  last?: { at, ok, status, ms, cors, error, hash, changed, links?, acts? } }
 //
@@ -8,7 +8,7 @@
 // Sprawdzanie rozróżnia: działa / serwis odpowiada błędem (kod HTTP) / brak zgody CORS albo brak połączenia.
 
 import { db, uid } from './db.js';
-import { listDocs, addDoc, findDuplicate, textHash } from './documents.js';
+import { listDocs, addDoc, findDuplicate, textHash, mergeTags, OFFICIAL } from './documents.js';
 import { readFile } from '../reader/index.js';
 import { log } from './log.js';
 
@@ -39,10 +39,10 @@ export async function docsOfSource(src) {
 }
 
 // Pobranie z rozróżnieniem przyczyn błędu
-export async function probe(url, { as = 'text', timeout = 20000 } = {}) {
+export async function probe(url, { as = 'text', timeout = 20000, headers } = {}) {
   const t0 = performance.now(), ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout);
   try {
-    const r = await fetch(url, { mode: 'cors', cache: 'no-store', signal: ctl.signal });
+    const r = await fetch(url, { mode: 'cors', cache: 'no-store', signal: ctl.signal, ...(headers ? { headers } : {}) });
     const body = r.ok ? (as === 'json' ? await r.json().catch(() => { throw new Error('Odpowiedź nie jest poprawnym JSON.'); }) : as === 'blob' ? await r.blob() : await r.text()) : null;
     return { ok: r.ok, status: r.status, cors: true, ms: Math.round(performance.now() - t0), body, type: r.headers.get('content-type') || '' };
   } catch (e) {
@@ -103,7 +103,7 @@ export async function checkEli(src) {
 
 export async function checkSource(src) {
   let L;
-  try { L = await ({ eli: checkEli, api: checkApi, steno: checkSteno, wiki: checkWiki }[src.kind] || checkWeb)(src); }
+  try { L = await ({ eli: checkEli, api: checkApi, steno: checkSteno, wiki: checkWiki, celex: checkLookup, sn: checkLookup, msportal: checkLookup }[src.kind] || checkWeb)(src); }
   catch (e) { log('error', 'research', `Sprawdzanie „${src.name}” przerwane: ${e.message}`, e); throw e; }
   if (L.ok) log('info', 'research', `Sprawdzono „${src.name}”: działa (${L.ms} ms)${L.changed ? ', są zmiany' : ''}`, src.url);
   else log('warn', 'research', `Sprawdzono „${src.name}”: ${L.cors ? 'błąd ' + L.status : 'niedostępne / CORS'}`, [src.url, L.error].filter(Boolean).join('\n'));
@@ -162,6 +162,10 @@ export const CATALOG = [
   { name: 'Sejm – procesy legislacyjne (API)', kind: 'api', url: 'https://api.sejm.gov.pl/sejm/term10/processes', description: 'Przebieg prac nad projektami ustaw w Sejmie X kadencji: etapy, druki, uchwalenie (JSON).' },
   { name: 'Sejm – interpelacje (API)', kind: 'api', url: 'https://api.sejm.gov.pl/sejm/term10/interpellations?limit=50', description: 'Interpelacje poselskie i odpowiedzi ministrów – często z wykładnią przepisów (JSON).' },
   { name: 'Sejm – stenogramy posiedzeń', kind: 'steno', general: true, url: 'https://api.sejm.gov.pl/sejm/term10/proceedings', description: 'Stenogramy dni posiedzeń Sejmu X kadencji (PDF z API Sejmu): mówiona polszczyzna blisko tematów prawnych. Dokumenty urzędowe – bez ograniczeń prawa autorskiego.' },
+  { name: 'Prawo UE – Cellar (akty po numerze CELEX)', kind: 'celex', url: 'https://publications.europa.eu/resource/celex/', description: 'Repozytorium Urzędu Publikacji UE: pełny tekst aktu UE po polsku po numerze CELEX (np. 32016R0679 – RODO; wersja skonsolidowana np. 02016R0679-20160504). Działa, gdy serwis pozwala pobierać dane z przeglądarki (CORS) – sprawdź przyciskiem „Sprawdź”.' },
+  { name: 'Sąd Najwyższy – orzeczenia po sygnaturze (sn.pl)', kind: 'sn', url: 'https://www.sn.pl/', description: 'Wyszukiwarka orzeczeń Sądu Najwyższego, także bieżących (SAOS ma SN tylko do 2016 r.). Serwis ma ochronę przed automatami i może nie pozwolić na pobieranie z przeglądarki – wtedy zapisz orzeczenie ręcznie i wgraj w Dokumentach.' },
+  { name: 'Portal Orzeczeń Sądów Powszechnych (po sygnaturze)', kind: 'msportal', url: 'https://orzeczenia.ms.gov.pl/', description: 'Orzeczenia sądów rejonowych, okręgowych i apelacyjnych po sygnaturze. Ta sama sygnatura bywa w kilku sądach – pobierane są wszystkie z dokładnie tą sygnaturą. Działa, gdy portal pozwala pobierać dane z przeglądarki (CORS).' },
+  { name: 'CBOSA – orzeczenia NSA i WSA', kind: 'www', url: 'https://orzeczenia.nsa.gov.pl/cbo/query', description: 'Centralna Baza Orzeczeń Sądów Administracyjnych. Wyszukiwanie wymaga sesji i formularza, więc panel tylko sprawdza stronę; orzeczenie zapisz ze strony (Ctrl+S) i wgraj w Dokumentach.' },
   { name: 'Wikipedia (pl) – losowe artykuły', kind: 'wiki', general: true, url: 'https://pl.wikipedia.org/w/api.php', description: 'Współczesna, poprawna polszczyzna z różnych dziedzin. Licencja CC BY-SA 4.0: przy publikacji danych zostaje adres artykułu jako podanie źródła.' },
 ];
 export function catalogMissing(sources, list = CATALOG) {
@@ -292,6 +296,120 @@ export async function findNewerConsolidated(act, { cache = new Map(), years = 5 
     }
   }
   return best && { eli: best.eli, title: best.title, changeDate: best.changeDate };
+}
+
+// ---------- zmiany po tekście jednolitym ----------
+// Tekst jednolity (obwieszczenie) nie zawiera nowelizacji ogłoszonych po nim. Szukamy ich w API ELI:
+//  1. obwieszczenie → akt bazowy („Tekst jednolity dla aktu”) i próg = najwcześniejsza z dat: stan prawny, ogłoszenie;
+//  2. „Akty zmieniające” aktu bazowego ogłoszone po progu;
+//  3. plus sekcja „Nowelizacje po tekście jednolitym” obwieszczenia (bywa niepełna, więc tylko uzupełnia punkt 2);
+//  4. data wejścia w życie z metadanych aktu bazowego; pending = jeszcze nie obowiązuje.
+// Akt pierwotny bez t.j.: próg = jego ogłoszenie.
+const refList = (refs, key) => ((refs || {})[key] || []).map(it => (it && typeof it.act === 'object' && it.act) ? { ...it.act, date: it.date } : it).filter(a => a && (a.ELI || a.id));
+const eliKey = id => { const [, y, p] = String(id).split('/'); return (+y || 0) * 1e6 + (+p || 0); };
+export async function changesAfterTj(eli) {
+  const get = async path => { const r = await probe(`${ELI_API}/acts/${path}`, { as: 'json', timeout: 30000 }); if (!r.ok) throw new Error(r.error || `API ELI odpowiedziało kodem ${r.status} (${path}).`); return r.body; };
+  const tj = await get(eli), base = (refList(tj.references, 'Tekst jednolity dla aktu')[0] || {});
+  const baseId = base.ELI || base.id || eli;
+  const legal = [tj.legalStatusDate, tj.promulgation, tj.announcementDate].filter(Boolean).sort()[0] || '';
+  const baseMeta = baseId === eli ? tj : await get(baseId);
+  const [baseRefs, tjRefs] = await Promise.all([get(baseId + '/references').catch(() => baseMeta.references || {}), baseId === eli ? Promise.resolve({}) : get(eli + '/references').catch(() => ({}))]);
+  const effective = new Map(refList(baseMeta.references, 'Akty zmieniające').map(a => [a.ELI || a.id, a.date || '']));
+  const found = new Map();
+  for (const a of refList(baseRefs, 'Akty zmieniające')) {
+    const prom = a.promulgation || a.announcementDate || '';
+    if (prom && legal && prom > legal) found.set(a.ELI || a.id, a);
+  }
+  for (const a of refList(tjRefs, 'Nowelizacje po tekście jednolitym')) if (!found.has(a.ELI || a.id)) found.set(a.ELI || a.id, a);
+  const today = new Date().toISOString().slice(0, 10);
+  const changes = [...found].map(([id, a]) => { const from = effective.get(id) || a.date || a.entryIntoForce || ''; return { eli: id, title: a.title || '', from, pending: !!(from && from > today) }; })
+    .sort((x, y) => (x.from || '9').localeCompare(y.from || '9'));
+  const newerTj = refList(baseMeta.references, 'Inf. o tekście jednolitym').map(a => a.ELI || a.id).filter(id => id !== eli && eliKey(id) > eliKey(eli));
+  return { base: baseId, legal, changes, newerTj };
+}
+
+// ---------- akty UE (Cellar), SN, Portal Orzeczeń: pobieranie po numerze / sygnaturze ----------
+// Z przeglądarki działają tylko, gdy serwis zezwala na CORS – błąd mówi o tym wprost.
+export const CELLAR = 'https://publications.europa.eu/resource/celex/';
+export const normSig = s => String(s || '').replace(/\s+/g, ' ').replace(/\s*\/\s*/g, '/').trim().toUpperCase();
+export const SAMPLE = { celex: '32016R0679', sn: 'III CZP 25/11', msportal: 'I C 100/15' };
+export const LOOKUP = { celex: 'numer CELEX, np. 32016R0679', sn: 'sygnatura, np. III CZP 25/11', msportal: 'sygnatura, np. I C 100/15' };
+const UE_LICENSE = 'dokument urzędowy UE (ponowne wykorzystanie: decyzja 2011/833/UE)';
+
+// sprawdzenie źródła „po numerze/sygnaturze”: jedno próbne zapytanie (czy serwis odpowiada i pozwala na CORS)
+export async function checkLookup(src) {
+  const url = src.kind === 'celex' ? CELLAR + SAMPLE.celex : src.kind === 'sn' ? snUrl('searchOrzeczenia', { sygnatura: SAMPLE.sn, strona: 1, rozmiar_strony: 10 }) : msSearchUrl(SAMPLE.msportal, hostOf(src.url));
+  const r = await probe(url, src.kind === 'celex' ? { headers: { Accept: 'application/xml;notice=object' } } : {});
+  const last = { at: Date.now(), ok: r.ok, status: r.status, ms: r.ms, cors: r.cors, error: r.error || (r.ok ? null : `Serwis odpowiedział kodem ${r.status}.`), changed: null };
+  src.last = last; await saveSource(src); return last;
+}
+
+export async function downloadCelex(celex, { tags = [], description = '' } = {}) {
+  const id = String(celex || '').trim().toUpperCase().replace(/^CELEX:/, '');
+  if (!/^[0-9][0-9A-Z()\-]{5,}$/.test(id)) return { status: 'blad', error: 'To nie wygląda na numer CELEX (np. 32016R0679).' };
+  const human = `https://eur-lex.europa.eu/legal-content/PL/TXT/?uri=CELEX:${id}`;
+  if (await findDuplicate({ url: human })) return { status: 'jest', title: id };
+  const r = await probe(CELLAR + id, { as: 'blob', timeout: 90000, headers: { Accept: 'application/xhtml+xml', 'Accept-Language': 'pol' } });
+  if (!r.ok) { const error = r.status === 404 ? 'Nie ma aktu o takim numerze CELEX (albo nie ma wersji polskiej).' : r.error || `Cellar odpowiedział kodem ${r.status}.`; log('error', 'research', `CELEX ${id}: ${error}`); return { status: r.status === 404 ? 'brak' : 'blad', error }; }
+  const read = await readFile(new File([r.body], `CELEX ${id}.html`, { type: 'text/html' }));
+  const title = (read.raw.split('\n').map(l => l.trim()).find(l => l.length > 20) || id).slice(0, 140);
+  const doc = await addDoc({ ...read, name: `UE ${id} – ${title}`.slice(0, 180), sourceUrl: human, tags: mergeTags(['akt prawny', 'prawo UE'], tags), license: UE_LICENSE,
+    description: description || `Akt prawa UE, CELEX ${id}, z repozytorium Cellar (Urząd Publikacji UE), wersja polska.` });
+  return { status: 'dodano', title, doc };
+}
+
+// Sąd Najwyższy: proxy AJAX wyszukiwarki sn.pl (JSON). API dopasowuje nieściśle – sygnaturę porównujemy sami.
+export const snUrl = (task, params = {}) => `https://www.sn.pl/index.php?option=com_ajax&plugin=snproxy&format=json&task=${task}&` + new URLSearchParams(params).toString();
+const snRows = body => { const d = body && body.data; const a = Array.isArray(d) ? d : d ? [d] : []; return a.flatMap(x => Array.isArray(x && x.data) ? x.data : Array.isArray(x) ? x : x && x.sygnatura_sprawy ? [x] : []); };
+const b64utf8 = b => new TextDecoder('utf-8').decode(Uint8Array.from(atob(String(b).replace(/\s+/g, '')), c => c.charCodeAt(0)));
+export async function downloadSnJudgment(sig, { tags = [] } = {}) {
+  const want = normSig(sig); if (!want) return { status: 'blad', error: 'Podaj sygnaturę.' };
+  const s = await probe(snUrl('searchOrzeczenia', { sygnatura: want, strona: 1, rozmiar_strony: 25 }), { as: 'json', timeout: 30000 });
+  if (!s.ok) { const error = s.error || `sn.pl odpowiedział kodem ${s.status}.`; log('error', 'research', `SN ${want}: ${error}`); return { status: 'blad', error }; }
+  const hits = snRows(s.body).filter(x => normSig(x.sygnatura_sprawy) === want);
+  if (!hits.length) return { status: 'brak', error: `Sąd Najwyższy nie ma orzeczenia o sygnaturze ${want}.` };
+  const added = [];
+  for (const x of hits) {
+    const url = `https://www.sn.pl/pl/wyszukiwarka-orzeczen?orzeczenie=${x.id}`;
+    if (await findDuplicate({ url })) continue;
+    const f = await probe(snUrl('OrzeczeniePlikHtml', { id: x.id }), { as: 'json', timeout: 60000 });
+    const raw = f.ok && f.body && f.body.data && (f.body.data.raw || (Array.isArray(f.body.data) && f.body.data[0] && f.body.data[0].raw));
+    if (!raw) { const error = f.error || 'Brak treści orzeczenia w odpowiedzi.'; log('error', 'research', `SN ${want}: ${error}`); return { status: 'blad', error }; }
+    const read = await readFile(new File([b64utf8(raw)], `${want}.html`, { type: 'text/html' }));
+    added.push(await addDoc({ ...read, name: `Orzeczenie SN ${want}${x.data_wydania ? ' z ' + x.data_wydania : ''}`.slice(0, 180), sourceUrl: url, tags: mergeTags(['orzeczenie', 'Sąd Najwyższy'], tags), license: OFFICIAL,
+      description: ['Sąd Najwyższy', x.forma_orzeczenia, x.data_wydania, 'źródło: sn.pl'].filter(Boolean).join(' · ') }));
+  }
+  return added.length ? { status: 'dodano', title: `${want}${added.length > 1 ? ` (${added.length} orzeczenia)` : ''}`, doc: added[0], docs: added } : { status: 'jest', title: want };
+}
+
+// Portal Orzeczeń Sądów Powszechnych: wyszukiwanie GET po sygnaturze (kontekst Tapestry: spacja → $0020, „/” → $002f)
+const tapestry = s => s.replace(/[^A-Za-z0-9]/g, c => '$' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+export const msSearchUrl = (sig, host = 'orzeczenia.ms.gov.pl') => `https://${host || 'orzeczenia.ms.gov.pl'}/search/advanced/$N/${tapestry(normSig(sig))}/${Array(15).fill('$N').join('/')}/1`;
+export function parseMsSearch(html) {
+  if (/Nie znaleziono żadnego wyniku/i.test(html)) return { count: 0, ids: [] };
+  const n = /class="big_number"[^>]*>\s*(\d+)/.exec(html), ids = [...new Set([...html.matchAll(/\/details\/\$N\/([0-9A-Za-z_\-]+)/g)].map(m => m[1]))];
+  return { count: n ? +n[1] : ids.length, ids };
+}
+export async function downloadMsJudgment(sig, { host = 'orzeczenia.ms.gov.pl', tags = [], max = 10 } = {}) {
+  const want = normSig(sig); if (!want) return { status: 'blad', error: 'Podaj sygnaturę.' };
+  const s = await probe(msSearchUrl(want, host), { timeout: 30000 });
+  if (!s.ok) { const error = s.error || `Portal odpowiedział kodem ${s.status}.`; log('error', 'research', `Portal Orzeczeń ${want}: ${error}`); return { status: 'blad', error }; }
+  const { count, ids } = parseMsSearch(s.body);
+  if (!ids.length) return { status: 'brak', error: `Brak orzeczenia o sygnaturze ${want}.` };
+  const added = []; let other = 0;
+  for (const id of ids.slice(0, max)) {
+    const url = `https://${host}/details/$N/${id}`;
+    if (await findDuplicate({ url })) continue;
+    const r = await probe(url, { as: 'blob', timeout: 60000 });
+    if (!r.ok) { log('warn', 'research', `Portal Orzeczeń ${want}: nie pobrano ${id}`, r.error || r.status); continue; }
+    const read = await readFile(new File([r.body], `${want}.html`, { type: 'text/html' }));
+    if (!normSig(read.raw).includes(want)) { other++; continue; }   // podobna, ale inna sygnatura
+    const court = (read.raw.match(/Sąd (?:Rejonowy|Okręgowy|Apelacyjny)[^\n,]{0,60}/) || [''])[0].trim();
+    added.push(await addDoc({ ...read, name: `Orzeczenie ${want}${court ? ' – ' + court : ''}`.slice(0, 180), sourceUrl: url, tags: mergeTags(['orzeczenie', 'sąd powszechny'], tags), license: OFFICIAL,
+      description: [court || 'sąd powszechny', 'źródło: Portal Orzeczeń Sądów Powszechnych'].join(' · ') }));
+  }
+  if (!added.length) return other ? { status: 'brak', error: `Wyniki mają podobną, ale inną sygnaturę niż ${want}.` } : { status: 'jest', title: want };
+  return { status: 'dodano', title: `${want}${count > 1 ? ` – sygnatura w ${count} sądach, pobrano ${added.length}` : ''}`, doc: added[0], docs: added };
 }
 
 // ---------- SAOS: pełne orzeczenia ----------

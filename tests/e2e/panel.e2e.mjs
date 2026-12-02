@@ -102,6 +102,12 @@ ok((await p.textContent('.msg.ai')).includes('sześć lat'), 'czat odpowiada zgo
 const refs = await p.$('.msg.ai .refs');
 ok(refs && (await refs.textContent()).includes('Z biblioteki') && /przedawni/i.test(await refs.textContent()), 'pod odpowiedzią fragmenty z biblioteki (o przedawnieniu)');
 await p.click('.msg.ai .refs summary'); await p.waitForTimeout(200); await shot('07b-czat-biblioteka');
+const rcSaved = await p.evaluate(async () => { const c = await (await import('./js/core/db.js')).db.all('conversations'); const m = c.flatMap(x => x.messages).filter(x => x.role === 'bot').pop(); return m && Array.isArray(m.refCheck); });
+ok(rcSaved, 'odpowiedź ma wynik sprawdzenia przepisów (refCheck)');
+const rc = await p.evaluate(async () => { const w = await import('./js/chat/widget.js');
+  const el = w.refCheckLine([{ raw: 'art. 385¹ k.c.', status: 'ok', doc: 'x', art: '385^1', act: 'Kodeks cywilny' }, { raw: 'art. 999 k.c.', status: 'brak', act: 'Kodeks cywilny' }, { raw: 'art. 5', status: 'bez-aktu' }]);
+  return { has: el.classList.contains('hasbad'), n: el.querySelectorAll('.rc').length, bad: el.querySelectorAll('.rc.bad').length, link: el.querySelectorAll('a.rc.ok').length, t: el.textContent }; });
+ok(rc.has && rc.n === 3 && rc.bad === 1 && rc.link === 1 && rc.t.includes('✗ art. 999 k.c.') && rc.t.includes('jeden numer do sprawdzenia'), 'sprawdzanie przepisów: ✓ link, ✗ zły numer, ? bez aktu');
 await p.click('.msg.ai >> nth=0 >> button[title="Dobra odpowiedź"]'); await p.waitForTimeout(200);
 await p.click('.chat-hbtn[title^="Ustawienia rozmowy"]'); await p.waitForTimeout(200); await shot('07-czat');
 await p.click('.chat-fab'); await p.click('a[href="#historia"]'); await p.waitForTimeout(400);

@@ -100,9 +100,10 @@ export async function listPacks() {
 export const packById = async id => (await listPacks()).find(p => p.id === id);
 export function normPack(p) {
   const s = v => String(v || '').trim();
-  return { id: s(p.id) || 'pakiet-' + Date.now().toString(36), name: s(p.name) || 'Pakiet bez nazwy', description: s(p.description),
+  return { id: s(p.id) || 'pakiet-' + Date.now().toString(36), name: s(p.name) || 'Pakiet bez nazwy', description: s(p.description), ...(p.origin && p.origin.catalog ? { origin: { catalog: { ...p.origin.catalog } } } : {}),
     sources: (p.sources || []).filter(x => x && x.url).map(x => ({ name: s(x.name) || x.url, kind: x.kind || 'www', url: s(x.url), description: s(x.description), general: !!x.general, tags: x.tags || [], eli: x.eli || null })),
-    acts: (p.acts || []).filter(a => a && /^[A-Z]+\/\d{4}\/\d+$/.test(s(a.eli))).map(a => ({ eli: s(a.eli), expect: s(a.expect), note: s(a.note), tj: s(a.tj) })),
+    acts: (p.acts || []).filter(a => a && /^[A-Z]+\/\d{4}\/\d+$/.test(s(a.eli))).map(a => ({ eli: s(a.eli), expect: s(a.expect), note: s(a.note), tj: s(a.tj),
+      ...(Array.isArray(a.changes) ? { changes: a.changes.filter(c => c && /^[A-Z]+\/\d{4}\/\d+$/.test(s(c.eli))).map(c => ({ eli: s(c.eli), from: s(c.from), pending: !!c.pending })) } : {}) })),
     wiki: [...new Set((p.wiki || []).map(s).filter(Boolean))],
     questions: [...new Set((p.questions || []).map(s).filter(Boolean))] };
 }

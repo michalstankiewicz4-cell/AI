@@ -11,3 +11,6 @@ table.srctable td { font-size: .86rem; vertical-align: top; } table.srctable cod
 .srcpick .check { display: block; font-size: .88rem; }
 textarea.mono { font: .82rem/1.4 var(--mono); }
 .packs > .row { margin: .4em 0; }
+
+/* Pakiet z katalogu t.j.: podgląd listy aktów */
+.catlist { max-height: 40vh; overflow: auto; }

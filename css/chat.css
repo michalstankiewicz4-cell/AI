@@ -46,3 +46,10 @@
 .msg .ref { margin: .35em 0; }
 .msg .ref a { font-weight: 600; margin-right: .3em; }
 .msg .reftext { white-space: pre-wrap; background: var(--panel-2); border-left: 3px solid var(--stage1-line); padding: .3em .5em; margin-top: .2em; max-height: 180px; overflow: auto; }
+
+/* przepisy powołane w odpowiedzi: ✓ / ✗ / ? */
+.msg .refcheck { margin-top: .4em; font-size: .8rem; display: flex; flex-wrap: wrap; gap: .25em .5em; align-items: baseline; }
+.msg .refcheck .rc { padding: 0 .35em; border-radius: 4px; border: 1px solid var(--line); text-decoration: none; }
+.msg .refcheck .rc.ok { color: var(--ok, #2a6f50); }
+.msg .refcheck .rc.bad { color: var(--bad, #b3261e); border-color: currentColor; font-weight: 600; }
+.msg .refcheck .rc.unk { color: var(--ink-2); }

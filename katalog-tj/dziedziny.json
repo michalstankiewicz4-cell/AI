@@ -1,0 +1,125 @@
+{
+ "updated": "2026-12-02",
+ "domains": [
+  {
+   "id": "dr-01",
+   "code": "DR-01",
+   "name": "Prawo konstytucyjne i ustrojowe",
+   "topics": "Konstytucja, organy państwa, TK, źródła prawa, legislacja i skarga konstytucyjna.",
+   "acts": 79,
+   "core": 20
+  },
+  {
+   "id": "dr-02",
+   "code": "DR-02",
+   "name": "Prawo cywilne, rodzinne i gospodarcze",
+   "topics": "KC, KPC, spadki, rodzina, spółki, upadłość, restrukturyzacja, windykacja i odpowiedzialność kontraktowa/deliktowa.",
+   "acts": 278,
+   "core": 45
+  },
+  {
+   "id": "dr-03",
+   "code": "DR-03",
+   "name": "Prawo karne, wykroczenia i egzekucja",
+   "topics": "KK, KPK, KKW, KW, KPW, KKS, kwalifikacja karnomaterialna, tryby ścigania i wykonanie orzeczeń.",
+   "acts": 56,
+   "core": 10
+  },
+  {
+   "id": "dr-04",
+   "code": "DR-04",
+   "name": "Prawo pracy, ZUS i świadczenia",
+   "topics": "KP, zatrudnienie, rozwiązanie stosunku pracy, ubezpieczenia społeczne, emerytury, renty, KRUS, PFRON i pomoc społeczna.",
+   "acts": 158,
+   "core": 13
+  },
+  {
+   "id": "dr-05",
+   "code": "DR-05",
+   "name": "Prawo administracyjne i sądowoadministracyjne",
+   "topics": "KPA, PPSA, decyzje, bezczynność, WSA/NSA, egzekucja administracyjna, cudzoziemcy i postępowania urzędowe.",
+   "acts": 452,
+   "core": 9
+  },
+  {
+   "id": "dr-06",
+   "code": "DR-06",
+   "name": "Podatki, finanse publiczne i AML",
+   "topics": "Ordynacja podatkowa, PIT, CIT, VAT, akcyza, cło, KAS, finanse publiczne i obowiązki przeciwdziałania praniu pieniędzy.",
+   "acts": 242,
+   "core": 20
+  },
+  {
+   "id": "dr-07",
+   "code": "DR-07",
+   "name": "Zamówienia publiczne i fundusze UE",
+   "topics": "PZP, postępowania zakupowe, KIO, środki ochrony prawnej, finansowanie UE i powiązane zagadnienia realizacyjne.",
+   "acts": 127,
+   "core": 16
+  },
+  {
+   "id": "dr-08",
+   "code": "DR-08",
+   "name": "Samorząd terytorialny i prawo lokalne",
+   "topics": "gmina, powiat, województwo, uchwały, akty prawa miejscowego, nadzór, kompetencje JST i lokalne planowanie.",
+   "acts": 90,
+   "core": 27
+  },
+  {
+   "id": "dr-09",
+   "code": "DR-09",
+   "name": "Budownictwo, środowisko, energia i transport",
+   "topics": "prawo budowlane, planowanie, odpady, ochrona środowiska, energetyka, drogi i regulacje transportowe.",
+   "acts": 483,
+   "core": 37
+  },
+  {
+   "id": "dr-10",
+   "code": "DR-10",
+   "name": "Zdrowie, farmacja, żywność i rolnictwo",
+   "topics": "działalność lecznicza, prawa pacjenta, produkty lecznicze, żywność, weterynaria i regulacje sektora rolnego.",
+   "acts": 560,
+   "core": 40
+  },
+  {
+   "id": "dr-11",
+   "code": "DR-11",
+   "name": "Prawo cyfrowe, cyber, AI, dane i IP",
+   "topics": "RODO, KSC/NIS2, AI Act, usługi cyfrowe, prywatność, cyberbezpieczeństwo, prawo autorskie i własność intelektualna.",
+   "acts": 60,
+   "core": 22
+  },
+  {
+   "id": "dr-12",
+   "code": "DR-12",
+   "name": "Sądownictwo, prokuratura i zawody prawnicze",
+   "topics": "ustrój sądów, prokuratura, adwokaci, radcowie, notariusze, komornicy, koszty i odpowiedzialność zawodowa.",
+   "acts": 134,
+   "core": 19
+  },
+  {
+   "id": "dr-13",
+   "code": "DR-13",
+   "name": "Służby, bezpieczeństwo i informacje niejawne",
+   "topics": "Policja, ABW/AW i inne służby, obrona, ochrona informacji niejawnych oraz publicznoprawne ramy bezpieczeństwa.",
+   "acts": 339,
+   "core": 24
+  },
+  {
+   "id": "dr-14",
+   "code": "DR-14",
+   "name": "Prawo UE, międzynarodowe i prawa człowieka",
+   "topics": "prawo pierwotne i wtórne UE, TSUE, EKPC/ETPC, traktaty, kolizje jurysdykcji i standardy praw człowieka.",
+   "acts": 39,
+   "core": 10
+  },
+  {
+   "id": "dr-15",
+   "code": "DR-15",
+   "name": "Compliance, governance i audyt",
+   "topics": "systemy zgodności, sygnaliści, AML instytucjonalny, zarządzanie ryzykiem, kontrole, ISO i audyt organizacyjno-prawny.",
+   "acts": 61,
+   "core": 12
+  }
+ ]
+}

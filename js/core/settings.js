@@ -45,11 +45,15 @@ export const SCHEMA = [
     { id: 'prompt', label: 'Instrukcja dla AI (prompt systemowy)', type: 'textarea', rows: 12, def: DEFAULT_PROMPT, help: 'Tekst, który trafia na początek pliku „Przygotuj dla AI”. Mówi zewnętrznemu AI (np. Claude), jak ostatecznie sformatować dokumenty: struktura Markdown aktów, metadane, części orzeczeń, czego nie zmieniać. Możesz go dowolnie zmienić; „Przywróć domyślną” wraca do wersji z panelu.' },
     { id: 'partChars', label: 'Wielkość części pliku', type: 'select', def: 60000, opts: [20000, 40000, 60000, 100000, 200000].map(v => opt(v, (v / 1000) + ' tys. znaków')), help: 'Długie zestawy dzielą się na kilka plików, żeby zmieściły się w jednej wiadomości do AI. Dokument dłuższy niż część idzie sam.' },
   ] },
+  { group: 'research', title: 'Research', fields: [
+    { id: 'catalogUrl', label: 'Adres katalogu tekstów jednolitych', type: 'text', def: 'katalog-tj/', help: 'Folder z katalogiem (dziedziny.json i dr-NN.json) dla „Pakiet z katalogu t.j.”. Domyślnie kopia w tym repozytorium (katalog-tj/ na tej samej stronie). Aktualizacja kopii: node tools/katalog-tj.mjs aktualizuj (opis w Pomocy).' },
+  ] },
   { group: 'chat', title: 'Rozmowa', fields: [
     { id: 'temp', label: 'Temperatura', type: 'select', def: .6, opts: [.2, .4, .6, .8, 1].map(v => opt(v, String(v).replace('.', ','))), help: 'Niska = sieć wybiera najpewniejsze słowa (powtarzalnie, bezpieczniej). Wysoka = odważniej, ale więcej pomyłek.' },
     { id: 'maxTokens', label: 'Najdłuższa odpowiedź', type: 'select', def: 160, opts: [60, 120, 160, 250, 400].map(v => opt(v, v + ' tokenów')), help: 'Limit długości jednej odpowiedzi.' },
     { id: 'turns', label: 'Pamięć rozmowy', type: 'select', def: 2, opts: [opt(0, 'tylko bieżące pytanie'), opt(1, '1 poprzednia wymiana'), opt(2, '2 poprzednie wymiany'), opt(4, '4 poprzednie wymiany'), opt(8, '8 poprzednich wymian')], help: 'Ile wcześniejszych pytań i odpowiedzi dołączać do kontekstu. Ograniczenie: okno modelu — co się nie zmieści, sieć i tak odetnie.' },
     { id: 'refs', label: 'Fragmenty z biblioteki', type: 'select', def: 3, opts: [opt(0, 'nie pokazuj'), opt(1, '1 fragment'), opt(2, '2 fragmenty'), opt(3, '3 fragmenty'), opt(5, '5 fragmentów')], help: 'Pod odpowiedzią modelu czat pokazuje fragmenty zatwierdzonych dokumentów najlepiej pasujące do pytania (dokładny tekst przepisu ze źródłem). Mały model może pomylić liczby i terminy – fragment pokazuje, co mówi dokument.' },
+    { id: 'checkRefs', label: 'Sprawdzaj przepisy w odpowiedzi', type: 'bool', def: true, help: 'Pod odpowiedzią modelu czat sprawdza powołane przepisy (np. „art. 385¹ k.c.”) w zatwierdzonych dokumentach biblioteki: ✓ jest taki artykuł, ✗ akt jest w bibliotece, ale takiego artykułu w nim nie ma (model prawdopodobnie zmyślił numer), ? aktu nie ma w bibliotece albo nie podano, którego aktu dotyczy. Lepiej brak numeru artykułu niż zły numer.' },
     { id: 'save', label: 'Zapisuj rozmowy', type: 'bool', def: true, help: 'Rozmowy z czatu trafiają do zakładki „Historia rozmów”, gdzie można poprawić odpowiedzi i przenieść je do rozmów wzorcowych.' },
   ] },
   { group: 'github', title: 'GitHub', fields: [

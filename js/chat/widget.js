@@ -5,6 +5,8 @@
 import { h, clear, toast } from '../ui/dom.js';
 import { structureView } from '../ui/modals/structure-view.js';
 import { searchLibrary } from '../core/search.js';
+import { checkRefs } from '../core/structure.js';
+import { listDocs } from '../core/documents.js';
 import { logDebug } from '../core/log.js';
 import { fieldsForm } from '../ui/form.js';
 import { saveSettings } from '../core/settings.js';
@@ -92,10 +94,24 @@ function botMsg(m, i) {
       h('button', { type: 'button', title: 'Popraw odpowiedź', 'aria-pressed': m.status === 'corrected', onclick: edit }, '✎'),
       h('button', { type: 'button', title: 'Błędna odpowiedź', 'aria-pressed': m.status === 'wrong', onclick: () => set('wrong') }, '✗'),
       m.ms != null ? h('span.ms', { title: 'Czas liczenia odpowiedzi' }, `${Math.round(m.ms)} ms`) : null),
+    refCheckLine(m.refCheck),
     m.refs && m.refs.length ? h('details.refs', h('summary', `Z biblioteki (${m.refs.length})`),
       h('p.note', 'Fragmenty dokumentów pasujące do pytania – to tekst dokumentu, nie odpowiedź modelu.'),
       m.refs.map(r => h('div.ref', r.art ? h('a', { href: '#', title: 'Pokaż przepis w strukturze aktu (z powiązaniami)', onclick: e => { e.preventDefault(); structureView(r.docId, r.art); } }, `${r.label} – ${r.name}`) : h('a', { href: '#formatowanie/' + r.docId, title: 'Pokaż dokument w zakładce „Formatowanie”' }, r.name), r.outdated ? h('span.tag.old', 'nieaktualny') : null, r.general ? h('span.badge.gen', 'ogólny') : null,
         h('div.reftext', r.text.length > 600 ? r.text.slice(0, 600) + '…' : r.text)))) : null);
+}
+
+// przepisy powołane w odpowiedzi: ✓ jest w bibliotece, ✗ akt jest, artykułu nie ma, ? nie da się sprawdzić
+const RC = { ok: ['✓', 'ok', 'Jest w bibliotece – kliknij, aby zobaczyć przepis'], brak: ['✗', 'bad', 'Akt jest w bibliotece, ale nie ma w nim takiego artykułu – numer prawdopodobnie błędny'],
+  poza: ['?', 'unk', 'Aktu nie ma w bibliotece – nie da się sprawdzić'], 'bez-aktu': ['?', 'unk', 'Nie podano, którego aktu dotyczy – nie da się sprawdzić'] };
+export function refCheckLine(list) {
+  if (!list || !list.length) return null;
+  const bad = list.filter(x => x.status === 'brak').length;
+  return h('div.refcheck' + (bad ? '.hasbad' : ''), h('span.note', 'Przepisy w odpowiedzi: '), ...list.map(x => {
+    const [ic, cls, tip] = RC[x.status] || RC.poza, label = `${ic} ${x.raw}`;
+    const title = x.act ? `${tip} (${x.act})` : tip;
+    return x.status === 'ok' ? h('a.rc.' + cls, { href: '#', title, onclick: e => { e.preventDefault(); structureView(x.doc, x.art); } }, label) : h('span.rc.' + cls, { title }, label);
+  }), bad ? h('span.note', ` – ${bad === 1 ? 'jeden numer' : bad + ' numery'} do sprawdzenia`) : null);
 }
 
 async function persist() { if (settings().chat.save && conv.messages.length) await saveConversation(conv); }
@@ -116,7 +132,9 @@ async function send() {
     const r = await request('reply', { id: model.id, history, tags: model.tags || settingsTags(), temp: +c.temp, maxTokens: +c.maxTokens, turns: +c.turns });
     let refs = [];
     if (+c.refs > 0) { try { refs = (await searchLibrary(text, +c.refs)).map(x => ({ docId: x.docId, art: x.art, label: x.label, name: x.name, eli: x.eli, text: x.text, outdated: x.tags.includes('nieaktualny'), general: x.general })); } catch (e) { logDebug('czat', 'Wyszukiwanie w bibliotece nieudane: ' + e.message); } }
-    conv.messages.push({ role: 'bot', text: r.text, ts: Date.now(), ms: r.ms, refs });
+    let refCheck = null;
+    if (c.checkRefs !== false) { try { refCheck = checkRefs(r.text, (await listDocs()).filter(d => d.status === 'zatwierdzony' && d.text)); } catch (e) { logDebug('czat', 'Sprawdzanie przepisów nieudane: ' + e.message); } }
+    conv.messages.push({ role: 'bot', text: r.text, ts: Date.now(), ms: r.ms, refs, refCheck });
     logDebug('czat', `Odpowiedź modelu „${model.name}” w ${r.ms} ms (${r.text.length} znaków)`);
   } catch (e) { toast(e.message, 'error'); conv.messages.pop(); ui.input.value = raw; }
   busy = false; await persist(); draw(); ui.input.focus();

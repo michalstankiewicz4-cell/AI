@@ -64,6 +64,17 @@ export const hasTags = (d, sel) => sel.every(t => (d.tags || []).includes(t));
 export async function markOutdated(docs, why) {
   for (const d of docs) if (!d.tags.includes(OUTDATED)) { d.tags.push(OUTDATED); await db.put('documents', d); log('info', 'dokumenty', `„${d.name}” oznaczony jako nieaktualny${why ? ': ' + why : ''}`); }
 }
+// Zmiany ogłoszone po tekście jednolitym (z API ELI albo z katalogu tekstów jednolitych): doc.changesAfter =
+// { at, from: 'eli' | 'katalog', changes: [{ eli, title, from (data wejścia w życie), pending }], newerTj: [eli] }.
+// Kategoria „zmiany po t.j.”, gdy lista nie jest pusta – tekst w bibliotece nie zawiera tych zmian.
+export const CHANGED = 'zmiany po t.j.';
+export async function setChangesAfter(doc, info) {
+  doc.changesAfter = { at: Date.now(), from: info.from || 'eli', changes: info.changes || [], newerTj: info.newerTj || [] };
+  doc.tags = doc.changesAfter.changes.length ? mergeTags(doc.tags, [CHANGED]) : (doc.tags || []).filter(t => t !== CHANGED);
+  await saveDoc(doc); return doc;
+}
+// krótki opis do podpowiedzi: „DU/2026/331 od 2026-03-28; DU/2026/1206 od 2027-01-11 (jeszcze nie obowiązuje)”
+export const changesText = c => (c && c.changes || []).map(x => `${x.eli}${x.from ? ' od ' + x.from : ''}${x.pending ? ' (jeszcze nie obowiązuje)' : ''}${x.title ? ' – ' + x.title.slice(0, 90) : ''}`).join('\n');
 export const listDocs = async () => (await db.all('documents')).map(norm).sort((a, b) => b.addedAt - a.addedAt);
 
 function format(doc) {

@@ -91,6 +91,22 @@ Kategorie są zebrane w grupy (kv `tagGroups`, domyślne w `js/core/taggroups.js
 ### Tabela i problemy
 `js/core/datatable.js` robi z przepisów (`provisionRows`) i rozmów (`dialogRows`) wiersze z listą problemów: *pusty tekst*, *duplikat* (ten sam tekst bez wielkości liter i spacji; przepisy od 20 znaków, pytania od 10), *brak licencji* (pusta licencja dokumentu), *zły odnośnik* (`buildGraph().actOf` znajduje akt w bibliotece, ale nie ma w nim artykułu). Niczego nie zmienia w danych.
 
+### Katalog tekstów jednolitych (`katalog-tj/`)
+Kopia w repozytorium, czytana z tej samej strony (adres w ustawieniu Researchu `catalogUrl`, domyślnie `katalog-tj/`): `dziedziny.json` = `{ updated, domains: [{ id, code, name, topics, acts, core }] }`, `dr-NN.json` = `{ id, code, name, updated, acts: [{ title, eli, short?, kind?, original?, core?, changes?: [{ eli, from? }] }] }`. „Jeszcze nie obowiązuje” liczone w panelu na dziś.
+
+Sprawdzanie i aktualizacja (komputer z internetem, w folderze repozytorium):
+```
+node tools/katalog-tj.mjs sprawdz [dr-04 …] [--wszystkie]      # wypisuje różnice, nic nie zapisuje
+node tools/katalog-tj.mjs aktualizuj [dr-04 …] [--wszystkie]   # to samo i zapis do katalog-tj/
+```
+Dla każdego aktu (domyślnie głównych, `--wszystkie` – całego katalogu) skrypt woła `changesAfterTj` z `js/core/sources.js`: jeśli jest nowszy tekst jednolity, podmienia numer i liczy zmiany po nim. Cztery zapytania naraz; bez połączenia z API ELI kończy się komunikatem. Po zapisie: `node tests/run.js`, wpis w CHANGELOG, wersja, commit.
+
+### Zmiany po tekście jednolitym
+`doc.changesAfter = { at, from: 'eli' | 'katalog', changes: [{ eli, title, from, pending }], newerTj }` i kategoria „zmiany po t.j.” (grupa Stan). `changesAfterTj(eli)`: obwieszczenie → akt bazowy („Tekst jednolity dla aktu”), próg = najwcześniejsza z dat stanu prawnego i ogłoszenia, „Akty zmieniające” aktu bazowego (`/references`) ogłoszone po progu plus sekcja „Nowelizacje po tekście jednolitym” obwieszczenia; data wejścia w życie z metadanych aktu bazowego, `pending` = jeszcze nie obowiązuje. Z pakietu z katalogu t.j. lista przychodzi z katalogu przy pobraniu aktu.
+
+### Tekst aktu z HTML ELI
+`js/reader/eli.js`: strona z jednostkami `div.unit[data-id]` – brana jest tylko sekcja z „Tekst jednolity” (`part_2`), bez „Treści obwieszczenia”, przypisów (`gloss-link`, `tooltip-text`, `gloss-section`) i nagłówków części; `<sup>1</sup>` → ¹; jednostka „art.” zagnieżdżona w ustępie lub punkcie (przytoczenie) zostaje w linii w cudzysłowie; linie z samymi etykietami („Art. 36a. 2.”, „1)”) łączą się z następną. `structure.js` rozpoznaje też § i ustępy z indeksem górnym (§ 1¹).
+
 ### Kazusy
 Z orzeczenia (kategoria orzeczenie, wyrok albo uchwała) z sekcjami „Stan faktyczny”, „Analiza…”, „Rozstrzygnięcie” powstaje rozmowa wzorcowa „do uzupełnienia” (`source: 'kazus'`, `caseOf`, kategoria „kazus”): pytanie = stan faktyczny, odpowiedź = rozstrzygnięcie z analizą (przycięte).
 

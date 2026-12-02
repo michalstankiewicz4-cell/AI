@@ -2,6 +2,20 @@
 
 Format: wersja programu (`app`), data, zmiany. Wersje składowe w nawiasie, gdy się zmieniły. Zasady w [docs/wersjonowanie.md](docs/wersjonowanie.md).
 
+## 0.17.0 – 2026-12-02
+
+- Katalog tekstów jednolitych jest teraz kopią w tym repozytorium (`katalog-tj/`: 15 dziedzin, ok. 3,2 tys. aktów) i jest czytany z tej samej strony. Ustawienie Researchu „Adres katalogu tekstów jednolitych” (domyślnie `katalog-tj/`) zastępuje wcześniejsze ustawienia repozytorium.
+- Skrypt `tools/katalog-tj.mjs`: `sprawdz` i `aktualizuj` (wybrane dziedziny, `--wszystkie`) – nowsze teksty jednolite i zmiany po t.j. z API ELI; opis w Pomocy i w docs/dane.md.
+
+## 0.16.0 – 2026-12-02
+
+- **Tekst aktów z ELI**: ze strony HTML tekstu jednolitego brana jest tylko część „Tekst jednolity” – bez treści obwieszczenia (przepisów ustaw zmieniających z ich numeracją) i bez przypisów; etykiety z indeksami górnymi (art. 22¹, § 1¹), przytoczenia w cudzysłowie w tej samej linii. „Struktura” i nauka widzą tylko artykuły aktu. Akty pobrane wcześniej warto pobrać ponownie.
+- **Pakiet z katalogu t.j.** (Research → Pakiety): katalog obowiązujących tekstów jednolitych dla 15 dziedzin prawa; wybór dziedziny, akty główne albo wszystkie, podgląd; *Odśwież z katalogu* z nowymi numerami t.j. (*Pobierz nowy t.j. i oznacz stary*). Repozytorium katalogu w ustawieniach okna.
+- **Zmiany po t.j.**: *Sprawdź zmiany po t.j.* przy pakiecie (API ELI: akty zmieniające ogłoszone po tekście jednolitym, daty wejścia w życie); z katalogu t.j. przy pobraniu aktu. Kategoria „zmiany po t.j.” i uwaga z listą zmian w Dokumentach i w „Strukturze”.
+- **Sprawdzanie przepisów w odpowiedzi czatu**: ✓ jest w bibliotece (klik otwiera przepis), ✗ akt jest, ale nie ma takiego artykułu, ? nie da się sprawdzić. Ustawienie czatu „Sprawdzaj przepisy w odpowiedzi”.
+- **Nowe źródła po numerze albo sygnaturze**: akty UE z repozytorium Cellar (numer CELEX), orzeczenia SN (sn.pl) i sądów powszechnych (Portal Orzeczeń) – tylko dokładnie ta sygnatura; CBOSA (NSA/WSA) jako strona. Działa, gdy serwis zezwala na pobieranie z przeglądarki (CORS).
+- Odnośniki: nazwa aktu kończy się przed „i art.”, „oraz art.” (wcześniej „art. 69 Prawa bankowego i art. 5” był jednym odnośnikiem).
+
 ## 0.15.1 – 2026-11-20
 
 - Pomoc: nowe działy „Co jest w programie, a co w przeglądarce” (co znika przy resecie, jak robić kopię) i „Częste pytania”; „Krok po kroku” z typowym przebiegiem z pakietem; w „Dokumentach” kategorie i licencja, w „Formatowaniu” tabela przycisków (Tabela, Przygotuj dla AI, Kazusy, JSONL, Struktura), w „Rozmowach wzorcowych” pochodzenie rozmów i szkice do uzupełnienia.

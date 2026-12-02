@@ -23,8 +23,8 @@ const SUP = '¹²³⁴⁵⁶⁷⁸⁹⁰';
 export const normArt = a => String(a).replace(new RegExp(`[${SUP}]+`, 'g'), m => '^' + [...m].map(c => '1234567890'['¹²³⁴⁵⁶⁷⁸⁹⁰'.indexOf(c)]).join('')).replace(/\s+/g, '');
 const ARTNUM = `\\d+[a-z]*(?:[${SUP}]+|\\^\\d+)?`;
 const RE_ART = new RegExp(`^${H}Art\\.\\s*(${ARTNUM})\\.?\\s*(.*)$`, 'i');
-const RE_PAR = new RegExp(`^${H}§\\s*(\\d+[a-z]*)\\.?\\s*(.*)$`);
-const RE_UST = /^(\d+[a-z]*)\.\s+(.*)$/;
+const RE_PAR = new RegExp(`^${H}§\\s*(\\d+[a-z]*[${SUP}]*)\\.?\\s*(.*)$`);
+const RE_UST = new RegExp(`^(\\d+[a-z]*[${SUP}]*)\\.\\s+(.*)$`);
 const RE_CHAP = new RegExp(`^${H}((?:KSIĘGA|Księga|TYTUŁ|Tytuł|DZIAŁ|Dział|ROZDZIAŁ|Rozdział|Oddział)\\s+[\\wIVXLC]+.*)$`);
 
 // tekst → { units: [{ art, par, ust, chapter, text }], articles: [{ art, chapter, text, parts }] }
@@ -60,7 +60,7 @@ export const unitLabel = (u, short) => `art. ${u.art.replace(/\^(\d+)/, (_, d) =
 
 // ---------- odnośniki ----------
 // „art. 69 ust. 1 Prawa bankowego”, „art. 385¹ k.c.”, „art. 45 ustawy o kredycie konsumenckim”, „art. 5 § 2” (ten sam akt)
-const RE_REF = new RegExp(`\\bart\\.\\s*(${ARTNUM})(?:\\s*(§|ust\\.)\\s*(\\d+[a-z]*))?(?:\\s*pkt\\s*\\d+[a-z]*\\)?)?(?:\\s+(k\\.p\\.c\\.|k\\.c\\.|k\\.p\\.|k\\.k\\.|pr\\.\\s*bank\\.|u\\.k\\.k\\.|u\\.k\\.h\\.|u\\.o\\.k\\.k\\.|RODO|(?:ustawy|kodeksu|Kodeksu|Prawa|rozporządzenia)\\s[^,.;:()\\n]{3,90}))?`, 'g');
+const RE_REF = new RegExp(`\\bart\\.\\s*(${ARTNUM})(?:\\s*(§|ust\\.)\\s*(\\d+[a-z]*))?(?:\\s*pkt\\s*\\d+[a-z]*\\)?)?(?:\\s+(k\\.p\\.c\\.|k\\.c\\.|k\\.p\\.|k\\.k\\.|pr\\.\\s*bank\\.|u\\.k\\.k\\.|u\\.k\\.h\\.|u\\.o\\.k\\.k\\.|RODO|(?:ustawy|kodeksu|Kodeksu|Prawa|rozporządzenia)\\s(?:(?!\\s(?:i|oraz|lub|albo|a)\\s+art\\.)[^,.;:()\\n]){3,90}))?`, 'g');
 export function findRefs(text) {
   const out = []; let m; RE_REF.lastIndex = 0;
   while ((m = RE_REF.exec(String(text || '')))) {
@@ -102,4 +102,22 @@ export function toJSONL(docs) {
       odnosniki: findRefs(u.text).map(r => ({ przepis: `art. ${r.art.replace('^', '')}${r.part ? ' ' + r.part : ''}`, akt: r.short || r.act || '(ten sam akt)' })), kategorie: d.tags || [], dokument: d.id }));
   }
   return lines.join('\n') + (lines.length ? '\n' : '');
+}
+
+// Sprawdzenie przepisów powołanych w odpowiedzi czatu wobec biblioteki („lepiej brak numeru artykułu niż zły numer”).
+// → [{ raw, status: 'ok' | 'brak' | 'poza' | 'bez-aktu', doc?, art?, act? }]
+//   ok – artykuł jest w akcie z biblioteki; brak – akt jest w bibliotece, ale nie ma w nim takiego artykułu;
+//   poza – aktu nie ma w bibliotece (nie da się sprawdzić); bez-aktu – nie podano, którego aktu dotyczy.
+export function checkRefs(text, docs) {
+  const g = buildGraph(docs), seen = new Set(), out = [];
+  for (const r of findRefs(text)) {
+    const key = r.art + '|' + (r.short || r.act || ''); if (seen.has(key)) continue; seen.add(key);
+    const raw = r.raw.replace(/\s+/g, ' ').trim();
+    if (!r.short && !r.act) { out.push({ raw, status: 'bez-aktu' }); continue; }
+    const it = g.actOf(r, null);
+    if (!it) { out.push({ raw, status: 'poza' }); continue; }
+    const t = g.resolve(r, null);
+    out.push(t ? { raw, status: 'ok', doc: t.doc.id, art: t.art, act: it.doc.name } : { raw, status: 'brak', act: it.doc.name });
+  }
+  return out;
 }

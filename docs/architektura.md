@@ -39,20 +39,22 @@ panels/ + chat/ + ui/  ──►  core/  ──►  engine/worker.js (wątek w t
 | `sync.js` | zbieranie danych do publikacji i przywracanie opublikowanych (dodaj brakujące / zastąp); części: ustawienia, dokumenty, rozmowy wzorcowe, historia, źródła, własne pakiety; plik z danymi (`exportData`, `dataFromFile`) |
 | `search.js` | wyszukiwanie w bibliotece (BM25 po fragmentach zatwierdzonych dokumentów; akty cięte po artykułach z podpisem przepisu) – fragmenty pod odpowiedzią czatu |
 | `datatable.js` | widok „Tabela”: wiersze przepisów i rozmów (`provisionRows`, `dialogRows`), problemy, sortowanie i filtr |
-| `structure.js` | struktura aktu: artykuły, paragrafy, ustępy (`parseStructure`), odnośniki (`findRefs`), graf powiązań w bibliotece (`buildGraph`), eksport JSONL (`toJSONL`) |
+| `structure.js` | struktura aktu: artykuły, paragrafy, ustępy (`parseStructure`), odnośniki (`findRefs`), graf powiązań w bibliotece (`buildGraph`), eksport JSONL (`toJSONL`), sprawdzanie przepisów z odpowiedzi czatu (`checkRefs`) |
 | `profiles.js` | profile: lista i wybrany (kv `profiles`, `activeProfile`), szablony sieci (`TEMPLATES`), `inProfile`, przełączanie z zapamiętaniem ustawień nauki/dostrajania i aktywnego modelu |
 | `taggroups.js` | grupy kategorii (kv `tagGroups`, domyślne `DEFAULT_GROUPS`), kolor i grupa kategorii (`groupOf`), grupowanie liczników |
 | `aiprep.js` | przygotowanie dokumentów dla zewnętrznego AI (`buildExport` – instrukcja + znaczniki, części), wczytanie wyniku (`parseImport`, `applyAiText`, `dropAiText`) |
 | `ai-prompt.js` | domyślna instrukcja dla zewnętrznego AI (bez importów – wartość domyślna ustawienia) |
+| `tjcatalog.js` | katalog tekstów jednolitych: kopia w `katalog-tj/` (`listDomains`, `fetchCatalog`), pakiet z dziedziny (`catalogToPack`, `actFromRow`), odświeżenie pakietu (`refreshPack`); adres kopii w ustawieniach Researchu |
 | `packs.js` | pakiety tematyczne: wbudowane (`PACKS`) i własne (kv `userPacks`, edycja, plik pakietu); źródła, akty po ELI (z frazą tekstu jednolitego), hasła Wikipedii, typowe pytania |
 | `log.js` | logi: `log(ważność, obszar, treść, szczegóły)`, poziomy `LEVELS` (błąd, ostrzeżenie, informacja, szczegóły), zapis w magazynie `logs` (najwyżej `MAX`), słuchacze na żywo, eksport do tekstu |
-| `sources.js` | Research: źródła (www, API ELI, API JSON), katalog znanych źródeł (`CATALOG`), stenogramy Sejmu (`checkSteno`), Wikipedia (`checkWiki`, `downloadWiki`, `downloadWikiTitle`), akt po ELI (`downloadEliAct`), sprawdzanie (`probe`: działa / kod HTTP / brak CORS), linki do dokumentów, akty z API, pobieranie do biblioteki, „czy już pobrany”, zmiany u źródła |
+| `sources.js` | Research: źródła (www, API ELI, API JSON), katalog znanych źródeł (`CATALOG`), stenogramy Sejmu (`checkSteno`), Wikipedia (`checkWiki`, `downloadWiki`, `downloadWikiTitle`), akt po ELI (`downloadEliAct`), zmiany po tekście jednolitym (`changesAfterTj`), akty UE po CELEX (`downloadCelex`), orzeczenia SN i sądów powszechnych po sygnaturze (`downloadSnJudgment`, `downloadMsJudgment`, `checkLookup`), sprawdzanie (`probe`: działa / kod HTTP / brak CORS), linki do dokumentów, akty z API, pobieranie do biblioteki, „czy już pobrany”, zmiany u źródła |
 
 ### `js/reader/` – odczyt plików
 | Plik | Rola |
 |---|---|
 | `index.js` | wybór sposobu odczytu według rodzaju pliku, `ACCEPT`, opis odczytu OCR do raportu |
 | `text.js` | .txt/.md/.html: rozpoznawanie kodowania (UTF-8, Windows-1250, ISO-8859-2), HTML → tekst, Markdown → tekst |
+| `eli.js` | strona aktu z API ELI → tekst: tylko część „Tekst jednolity” (bez treści obwieszczenia), bez przypisów, etykiety jednostek z indeksami górnymi, przytoczenia w cudzysłowie |
 | `office.js` | Word (.docx), OpenDocument (.odt), RTF; .doc → komunikat o zapisie jako .docx |
 | `zip.js` | minimalny odczyt ZIP (`DecompressionStream`) dla .docx/.odt |
 | `pdf.js` | pdf.js: warstwa tekstowa, a strony bez tekstu renderowane i czytane przez OCR |
@@ -96,7 +98,7 @@ Każda zakładka to obiekt `{ id, title, stage?, icon, render(root, rerender, ar
 ### `js/chat/`, `js/ui/`, `js/help/`
 | Plik | Rola |
 |---|---|
-| `chat/widget.js` | okno czatu, ustawienia rozmowy pod ⚙ |
+| `chat/widget.js` | okno czatu, ustawienia rozmowy pod ⚙, sprawdzanie przepisów w odpowiedzi (`refCheckLine`) |
 | `ui/dom.js` | `h()` (tworzenie elementów; przyciski dostają dymki z `tips.js`), `help(tekst, temat)`, powiadomienia, okna, pliki, formaty liczb |
 | `ui/form.js` | formularz z `SCHEMA` (pole + [?] z tematem `grupa.pole`) |
 | `ui/tips.js` | dymki przycisków według napisu |
@@ -111,6 +113,7 @@ Każda zakładka to obiekt `{ id, title, stage?, icon, render(root, rerender, ar
 | `ui/modals/github-import.js` | okno „Wczytaj z GitHub” (modele i dane) |
 | `ui/modals/format-stats.js` | statystyki formatowania i porównanie „Czy to coś dało?” |
 | `ui/modals/profile-editor.js` | okno profilu: nazwa, kategorie, tekst ogólny, szablon sieci |
+| `ui/changes.js` | uwaga „zmiany po t.j.” przy dokumencie (Dokumenty, Struktura) |
 | `ui/modals/table-view.js` | okno „Tabela”: przepisy albo rozmowy wzorcowe w wierszach, sortowanie, filtr, podświetlone problemy |
 | `ui/modals/structure-view.js` | okno „Struktura”: spis artykułów, odnośniki, „Cytowany przez”, „← Wstecz”, JSONL |
 | `ui/modals/data-file.js` | okna „Zapisz dane do pliku” i „Wczytaj dane z pliku” |
@@ -140,6 +143,8 @@ Każda zakładka to obiekt `{ id, title, stage?, icon, render(root, rerender, ar
 | `package.json` | moduły ES, skrót `npm test` |
 | `docs/` | dokumentacja techniczna (spis w [README.md](README.md)) |
 | `tests/` | testy Node (`*.test.js`, `run.js`) i w przeglądarce (`e2e/*.e2e.mjs`); opis w [testy.md](testy.md) |
+| `katalog-tj/` | kopia katalogu tekstów jednolitych: `dziedziny.json` (15 dziedzin) i `dr-NN.json` (akty: tytuł, ELI, akt główny, zmiany po t.j.) – czytana przez „Pakiet z katalogu t.j.” |
+| `tools/katalog-tj.mjs` | skrypt Node: `sprawdz` / `aktualizuj` kopię `katalog-tj/` z API ELI (nowszy t.j., zmiany po t.j.); opis w [dane.md](dane.md) |
 | `models/`, `data/` | nie ma ich w kodzie – tworzy je publikacja na GitHub (pliki modeli, `index.json`, dane) |
 
 ### `vendor/`

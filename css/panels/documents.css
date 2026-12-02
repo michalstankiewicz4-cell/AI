@@ -67,3 +67,7 @@ table.dt tr.dtprob { background: var(--warn-soft); }
 table.dt td.dtbad { background: var(--bad-soft); }
 .dtbar input[type=search] { flex: 1 1 16em; width: auto; }
 .dtbar select { flex: 0 1 auto; width: auto; }
+
+/* zmiany po tekście jednolitym */
+.chgnote { margin: .3em 0; }
+.stchg { flex-basis: 100%; }

@@ -4,6 +4,8 @@
 // jeśli wyjdą znaki zastępcze (�), próbujemy kodowań polskich i bierzemy to, które daje najwięcej polskich liter.
 
 
+import { isEliHtml, eliHtmlToText } from './eli.js';
+
 const PL = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g;
 function decode(buf) {
   const utf = new TextDecoder('utf-8').decode(buf);
@@ -17,8 +19,10 @@ function decode(buf) {
 }
 
 // HTML → tekst: bez skryptów, stylów, menu i stopek; bloki (akapity, nagłówki, punkty list) w osobnych liniach.
+// Strona aktu z API ELI (znaczniki jednostek) → tylko tekst aktu, bez treści obwieszczenia i przypisów (eli.js).
 export function htmlToText(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
+  if (isEliHtml(doc)) return eliHtmlToText(doc).text;
   doc.querySelectorAll('script,style,noscript,nav,header,footer,aside,form,iframe,svg,button').forEach(e => e.remove());
   const root = doc.querySelector('main, article') || doc.body;
   const BLOCK = /^(P|DIV|H[1-6]|LI|TR|BR|SECTION|ARTICLE|BLOCKQUOTE|PRE|DT|DD|TABLE|UL|OL)$/;
@@ -53,7 +57,7 @@ export async function readTextFile(file) {
   const buf = await file.arrayBuffer();
   const { text, encoding } = decode(buf);
   const name = file.name, ext = (name.split('.').pop() || '').toLowerCase();
-  const type = /^html?$/.test(ext) || /^\s*<(!doctype|html)/i.test(text) ? 'html' : /^(md|markdown)$/.test(ext) ? 'markdown' : 'text';
+  const type = /^html?$/.test(ext) || file.type === 'text/html' || /^\s*<(!doctype|html)/i.test(text) ? 'html' : /^(md|markdown)$/.test(ext) ? 'markdown' : 'text';
   const plain = type === 'html' ? htmlToText(text) : type === 'markdown' ? markdownToText(text) : text;
   return { name, type, encoding, raw: plain, size: file.size };
 }

@@ -98,19 +98,19 @@ await p.click('dialog.modal >> text=Anuluj'); await p.waitForTimeout(300);
 
 console.log('Znane źródła i API (JSON)');
 await p.goto(BASE + '#research'); await p.waitForTimeout(600);
-ok((await p.textContent('details.catalog summary')).includes('(14)'), 'katalog: 14 znanych źródeł (własne źródło ELI ma inny filtr niż katalogowe)');
+ok((await p.textContent('details.catalog summary')).includes('(18)'), 'katalog: 18 znanych źródeł (własne źródło ELI ma inny filtr niż katalogowe)');
 await p.route(/https:\/\/www\.saos\.org\.pl\/api\/search\/judgments.*/, r => r.fulfill({ headers: CORS, json: { items: [
   { id: 1, courtCases: [{ caseNumber: 'I C 1/26' }], judgmentDate: '2026-11-10' }, { id: 2, courtCases: [{ caseNumber: 'II K 2/26' }], judgmentDate: '2026-11-09' }], info: { totalResults: 450000 } } }));
 await p.click('details.catalog summary');
 await p.click('.catrow:has-text("SAOS") >> text=Dodaj'); await p.waitForTimeout(400);
-ok((await p.textContent('details.catalog summary')).includes('(13)') && (await p.textContent('main.content')).includes('SAOS – orzeczenia sądów (API)'), 'SAOS dodany z katalogu, znika z katalogu');
+ok((await p.textContent('details.catalog summary')).includes('(17)') && (await p.textContent('main.content')).includes('SAOS – orzeczenia sądów (API)'), 'SAOS dodany z katalogu, znika z katalogu');
 const saos = 'article.source:has-text("SAOS")';
 await p.click(saos + ' >> text=Sprawdź'); await p.waitForSelector(saos + ' >> text=Orzeczenia (SAOS)'); await p.waitForTimeout(300);
 t = await p.textContent(saos);
 ok(t.includes('działa') && t.includes('Orzeczeń w odpowiedzi: 2') && t.includes('450') && t.includes('I C 1/26') && t.includes('Pobierz wszystkie nowe orzeczenia (2)'), 'API SAOS: działa, 2 orzeczenia z 450 000, sygnatury, pobieranie');
-await p.click('details.catalog summary'); await p.click('text=/Dodaj wszystkie \\(13\\)/'); await p.waitForTimeout(600);
+await p.click('details.catalog summary'); await p.click('text=/Dodaj wszystkie \\(17\\)/'); await p.waitForTimeout(600);
 ok(!(await p.$('details.catalog')), 'Dodaj wszystkie: katalog pusty');
-ok(await p.evaluate(async () => (await (await import('./js/core/db.js')).db.count('sources'))) === 17, 'źródeł razem: 3 własne + 14 z katalogu');
+ok(await p.evaluate(async () => (await (await import('./js/core/db.js')).db.count('sources'))) === 21, 'źródeł razem: 3 własne + 18 z katalogu');
 await p.screenshot({ path: join(OUT, 'research-katalog.png'), fullPage: true });
 
 console.log('Tekst ogólny: stenogramy Sejmu, Wikipedia, udział w nauce');
@@ -164,7 +164,7 @@ const pack = 'section.pack:has-text("Prawo pracy")';
 t = await p.textContent(pack);
 ok(t.includes('12 aktów') && t.includes('32 haseł Wikipedii') && t.includes('Brakuje: źródeł 2'), 'pakiet: liczby, brakuje 2 źródeł (ZUS już dodany z katalogu)');
 await p.click(pack + ' >> text=/Dodaj źródła pakietu/'); await p.waitForTimeout(500);
-ok(await p.evaluate(async () => (await (await import('./js/core/db.js')).db.count('sources'))) === 19 && (await p.textContent(pack)).includes('Brakuje: źródeł 0'), 'pakiet: dodano 2 źródła, brak duplikatów');
+ok(await p.evaluate(async () => (await (await import('./js/core/db.js')).db.count('sources'))) === 23 && (await p.textContent(pack)).includes('Brakuje: źródeł 0'), 'pakiet: dodano 2 źródła, brak duplikatów');
 await p.click(pack + ' >> text=/Pobierz akty pakietu \\(12\\)/'); await p.waitForSelector(pack + ' >> text=/Akty prawne: gotowe/', { timeout: 60000 });
 t = await p.textContent(pack);
 ok(t.includes('dodano: 10') && t.includes('pominięto – inny tytuł niż w pakiecie: 1') && t.includes('błąd: 1'), 'pakiet: 10 aktów dodanych, 1 pominięty (inny tytuł), 1 błąd');
@@ -353,6 +353,89 @@ ok(await p.isVisible('dialog.modal table.dt tbody tr:has-text("Konsument zawarł
 await p.click('dialog.modal table.dt tbody tr:has-text("Konsument zawarł kredyt")'); await p.waitForSelector('dialog.modal h3:text-is("Uzupełnij rozmowę")');
 ok(true, 'kliknięcie rozmowy otwiera edycję');
 await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+
+console.log('Katalog t.j., tekst z ELI, zmiany po t.j., Cellar, SN, portal orzeczeń');
+let catKc = 795;
+await p.route(BASE + 'katalog-tj/dziedziny.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ updated: '2026-12-02', domains: [
+  { id: 'dr-02', code: 'DR-02', name: 'Prawo cywilne, rodzinne i gospodarcze', topics: 'KC, KPC, spadki.', acts: 3, core: 2 }] }) }));
+await p.route(BASE + 'katalog-tj/dr-02.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ id: 'dr-02', acts: [
+  { short: 'KC', title: 'Kodeks cywilny', eli: `DU/2026/${catKc}`, core: true, changes: [{ eli: 'DU/2026/507', from: '2028-11-01' }] },
+  { short: 'KRO', title: 'Kodeks rodzinny i opiekuńczy', eli: 'DU/2026/236', core: true },
+  { title: 'O rzeczach znalezionych', eli: 'DU/2019/908' }] }) }));
+const ELIKC = `<html><body><section id="part_1"><div class="part"><h2 class="part">Treść obwieszczenia</h2>
+  <div class="unit unit_pass" id="pass_2" data-id="pass_2"><div class="unit-inner"><div class="unit unit_pint" id="pass_2-pint_1" data-id="pint_1"><div class="unit-inner">
+  <div class="unit unit_arti" id="pass_2-pint_1-arti_9" data-id="arti_9"><h3>Art.&nbsp;9.</h3><div class="unit-inner">PRZEPIS-USTAWY-ZMIENIAJĄCEJ</div></div></div></div></div></div></div></section>
+  <section id="part_2"><div class="part"><h2 class="part">Załącznik - Tekst jednolity ustawy <a class="gloss-link" href="#g1"><sup>1)</sup><span class="tooltip-text">PRZYPIS</span></a></h2>
+  <div class="unit unit_bran" id="bran_I" data-id="bran_I"><h3>KSIĘGA PIERWSZA</h3><div class="unit-inner">
+  <div class="unit unit_arti" id="bran_I-arti_1" data-id="arti_1"><h3>Art.&nbsp;1.</h3><div class="unit-inner">Kodeks niniejszy reguluje stosunki cywilnoprawne.</div></div>
+  <div class="unit unit_arti" id="bran_I-arti_385_1" data-id="arti_385_1"><h3><b>Art.&nbsp;385<sup>1</sup>.</b></h3><div class="unit-inner">
+    <div class="unit unit_para" id="bran_I-arti_385_1-para_1" data-id="para_1"><h3>§&nbsp;1.</h3><div class="unit-inner">Postanowienia umowy nie wiążą konsumenta.<a class="gloss-link" href="#g2"><sup>2)</sup><span class="tooltip-text">PRZYPIS2</span></a></div></div>
+    <div class="unit unit_para" id="bran_I-arti_385_1-para_1_1" data-id="para_1_1"><h3>§&nbsp;1<sup>1</sup>.</h3><div class="unit-inner">Wstawiony paragraf.</div></div></div></div>
+  <div class="unit unit_arti" id="bran_I-arti_405" data-id="arti_405"><h3>Art.&nbsp;405.</h3><div class="unit-inner">Bezpodstawne wzbogacenie.</div></div>
+  </div></div></div></section><div class="gloss-section">PRZYPISY-NA-DOLE</div></body></html>`;
+await p.route(/https:\/\/api\.sejm\.gov\.pl\/eli\/acts\/DU\/2026\/(795|1500)(\/text\.html)?$/, r => { const u = r.request().url(), n = u.match(/2026\/(\d+)/)[1];
+  return u.endsWith('text.html') ? r.fulfill({ headers: CORS, contentType: 'text/html', body: n === '1500' ? ELIKC.replace('reguluje', 'w nowym tekście reguluje') : ELIKC })
+    : r.fulfill({ headers: CORS, json: { ELI: 'DU/2026/' + n, title: 'Obwieszczenie Marszałka Sejmu w sprawie ogłoszenia jednolitego tekstu ustawy – Kodeks cywilny', textHTML: true, changeDate: '2026-06-01T10:00:00', legalStatusDate: '2026-05-20', promulgation: '2026-06-01',
+      references: { 'Tekst jednolity dla aktu': [{ id: 'DU/1964/93' }] } } }); });
+await p.route(/https:\/\/api\.sejm\.gov\.pl\/eli\/acts\/DU\/1964\/93(\/references)?$/, r => r.request().url().endsWith('references')
+  ? r.fulfill({ headers: CORS, json: { 'Akty zmieniające': [{ act: { ELI: 'DU/2026/507', promulgation: '2026-07-10', title: 'Ustawa o zmianie KC' } }, { act: { ELI: 'DU/2026/1466', promulgation: '2026-10-20', title: 'Ustawa o zmianie KC 2' } }, { act: { ELI: 'DU/2025/5', promulgation: '2025-01-05', title: 'stara' } }] } })
+  : r.fulfill({ headers: CORS, json: { ELI: 'DU/1964/93', title: 'Kodeks cywilny', references: { 'Akty zmieniające': [{ id: 'DU/2026/507', date: '2028-11-01' }, { id: 'DU/2026/1466', date: '2026-11-21' }], 'Inf. o tekście jednolitym': [{ id: 'DU/2026/795' }] } } }));
+await p.route(/https:\/\/api\.sejm\.gov\.pl\/eli\/acts\/DU\/2026\/795\/references$/, r => r.fulfill({ headers: CORS, json: {} }));
+await p.goto(BASE + '#pulpit'); await p.goto(BASE + '#research'); await p.waitForSelector('button:text-is("Pakiet z katalogu t.j.")');
+await p.click('button:text-is("Pakiet z katalogu t.j.")'); await p.waitForSelector('dialog.modal select option[value^="dr-02"]', { state: 'attached' });
+await p.waitForSelector('dialog.modal .catprev >> text=/Akty w pakiecie/');
+ok((await p.textContent('dialog.modal .catprev')).includes('Akty w pakiecie: 2 z 3') && (await p.$$eval('dialog.modal select option', o => o.length)) === 1, 'katalog t.j. (kopia w katalog-tj/): dziedziny, podgląd 2 aktów głównych z 3');
+await p.click('dialog.modal label:has-text("Tylko akty główne") input'); await p.waitForTimeout(100);
+ok((await p.textContent('dialog.modal .catprev')).includes('Akty w pakiecie: 3 z 3'), 'katalog t.j.: „wszystkie akty” – 3');
+await p.click('dialog.modal label:has-text("Tylko akty główne") input');
+await p.click('dialog.modal button:text-is("Utwórz pakiet")'); await p.waitForTimeout(500);
+const catPk = 'section.pack:has-text("DR-02 Prawo cywilne, rodzinne i gospodarcze (katalog t.j.)")';
+ok(await p.isVisible(catPk + ' .badge:has-text("katalog t.j.")'), 'pakiet z katalogu t.j. na liście, z plakietką');
+await p.click(catPk + ' button:has-text("Pobierz akty pakietu")'); await p.waitForSelector(catPk + ' .packout >> text=/Akty prawne: gotowe/', { timeout: 30000 });
+let kcDoc = await p.evaluate(async () => (await (await import('./js/core/documents.js')).listDocs()).find(d => d.eli === 'DU/2026/795'));
+ok(kcDoc && !kcDoc.raw.includes('PRZEPIS-USTAWY-ZMIENIAJĄCEJ') && !/PRZYPIS/.test(kcDoc.raw) && kcDoc.raw.includes('Art. 385¹. § 1. Postanowienia') && kcDoc.raw.includes('§ 1¹. Wstawiony'), 'tekst z ELI: tylko część „Tekst jednolity”, bez przypisów, indeksy górne');
+ok(kcDoc.changesAfter && kcDoc.changesAfter.from === 'katalog' && kcDoc.changesAfter.changes[0].eli === 'DU/2026/507' && kcDoc.changesAfter.changes[0].pending && kcDoc.tags.includes('zmiany po t.j.'), 'zmiany po t.j. z katalogu przy pobraniu, kategoria „zmiany po t.j.”');
+await p.click(catPk + ' button:text-is("Sprawdź zmiany po t.j.")'); await p.waitForSelector(catPk + ' .packout >> text=/Sprawdzono/', { timeout: 30000 });
+kcDoc = await p.evaluate(async () => (await (await import('./js/core/documents.js')).listDocs()).find(d => d.eli === 'DU/2026/795'));
+ok(kcDoc.changesAfter.from === 'eli' && kcDoc.changesAfter.changes.map(c => c.eli).join() === 'DU/2026/1466,DU/2026/507' && !kcDoc.changesAfter.changes[0].pending, 'zmiany po t.j. z API ELI: ogłoszone po t.j., daty wejścia w życie');
+ok((await p.textContent(catPk + ' .packout')).includes('zmiany po t.j.: obowiązujące 1, wejdą w życie później 1'), 'wynik sprawdzenia w pakiecie');
+catKc = 1500;
+await p.click(catPk + ' button:text-is("Odśwież z katalogu")'); await p.waitForSelector(catPk + ' .packout >> text=/Zaktualizowano pakiet|zgodny|Nie udało/', { timeout: 30000 });
+ok((await p.textContent(catPk + ' .packout')).includes('DU/2026/795 → DU/2026/1500'), 'odświeżenie z katalogu: nowy numer t.j.');
+await p.click(catPk + ' button:text-is("Pobierz nowy t.j. i oznacz stary")'); await p.waitForSelector(catPk + ' .packout >> text=/poprzednia wersja oznaczona/', { timeout: 20000 });
+ok((await p.evaluate(async () => (await (await import('./js/core/documents.js')).listDocs()).find(d => d.eli === 'DU/2026/795').tags)).includes('nieaktualny'), 'stary tekst jednolity oznaczony jako nieaktualny');
+await p.goto(BASE + '#pulpit'); await p.goto(BASE + '#dokumenty'); await p.waitForSelector('.tagfilter');
+ok(await p.isVisible('article.docrow:has-text("DU 2026 1500") .chgnote:has-text("Tekst w bibliotece ich nie zawiera")'), 'Dokumenty: uwaga o zmianach po t.j.');
+await p.goto(BASE + '#pulpit'); await p.goto(BASE + '#formatowanie'); await p.waitForSelector('button:has-text("Przygotuj dla AI")');
+await p.click('label:has-text("Wszystkie") input'); await p.waitForTimeout(400);
+await p.click('article.doc:has-text("DU 2026 1500") >> button:text-is("Struktura")'); await p.waitForSelector('dialog.modal .sttoc');
+ok((await p.$$eval('dialog.modal .stitem', b => b.map(x => x.textContent))).join(',') === 'Art. 1,Art. 385¹,Art. 405' && await p.isVisible('dialog.modal .chgnote'), 'Struktura: tylko artykuły aktu (bez obwieszczenia) i uwaga o zmianach po t.j.');
+await p.keyboard.press('Escape');
+
+// Cellar, SN, portal orzeczeń
+await p.route('https://publications.europa.eu/resource/celex/32016R0679', r => r.fulfill({ headers: CORS, contentType: 'application/xhtml+xml', body: '<html><body><p>ROZPORZĄDZENIE PARLAMENTU EUROPEJSKIEGO I RADY (UE) 2016/679 w sprawie ochrony osób fizycznych</p><p>Artykuł 1</p><p>Przedmiot i cele.</p></body></html>' }));
+await p.route('https://publications.europa.eu/resource/celex/39999X0000', r => r.fulfill({ status: 404, headers: CORS, body: '' }));
+const snHtml = Buffer.from('<html><body><p>POSTANOWIENIE Sądu Najwyższego III CZP 25/11 – uchwała składu siedmiu sędziów.</p></body></html>').toString('base64');
+await p.route(/https:\/\/www\.sn\.pl\/index\.php\?.*/, r => { const u = new URL(r.request().url()), task = u.searchParams.get('task');
+  if (task === 'searchOrzeczenia') return r.fulfill({ headers: CORS, json: { success: true, data: [{ data: [{ sygnatura_sprawy: 'III CZP 25/11', data_wydania: '2011-10-18', forma_orzeczenia: 'uchwała', id: 77 }, { sygnatura_sprawy: 'II CZP 25/11', id: 78 }] }] } });
+  return r.fulfill({ headers: CORS, json: { success: true, data: { raw: snHtml } } }); });
+await p.route(/https:\/\/orzeczenia\.ms\.gov\.pl\/search\/advanced\/.*/, r => r.fulfill({ headers: CORS, contentType: 'text/html', body: '<span class="big_number">2</span><a href="/details/$N/1515_I_C_100_2015">a</a><a href="/details/$N/1516_I_C_100_2015">b</a>' }));
+await p.route(/https:\/\/orzeczenia\.ms\.gov\.pl\/details\/.*/, r => r.fulfill({ headers: CORS, contentType: 'text/html', body: r.request().url().includes('1515') ? '<html><body><h2>Wyrok</h2><p>Sygn. akt I C 100/15. Sąd Okręgowy w Poznaniu orzeka.</p></body></html>' : '<html><body><p>Sygn. akt I Ca 100/15. Inna sprawa.</p></body></html>' }));
+await p.goto(BASE + '#pulpit'); await p.goto(BASE + '#research'); await p.waitForSelector('article.source');
+for (const n of ['Prawo UE – Cellar', 'Sąd Najwyższy – orzeczenia', 'Portal Orzeczeń Sądów Powszechnych', 'CBOSA']) if (await p.$(`.catrow:has-text("${n}")`)) { await p.click(`.catrow:has-text("${n}") button:text-is("Dodaj")`); await p.waitForTimeout(300); }
+const src = n => `article.source:has-text("${n}")`;
+await p.waitForSelector(src('CBOSA')); await p.waitForSelector(src('Portal Orzeczeń'));
+ok(await p.isVisible(src('Prawo UE – Cellar') + ' input[placeholder^="numer CELEX"]') && await p.isVisible(src('CBOSA') + ' button:text-is("Sprawdź")'), 'katalog: Cellar, SN, portal orzeczeń (z polem numeru/sygnatury) i CBOSA');
+await p.fill(src('Prawo UE – Cellar') + ' input[placeholder^="numer CELEX"]', '32016R0679'); await p.click(src('Prawo UE – Cellar') + ' button:text-is("Pobierz")');
+await p.waitForSelector(src('Prawo UE – Cellar') + ' li.pk-dodano'); 
+await p.fill(src('Prawo UE – Cellar') + ' input[placeholder^="numer CELEX"]', '39999X0000'); await p.click(src('Prawo UE – Cellar') + ' button:text-is("Pobierz")');
+await p.waitForSelector(src('Prawo UE – Cellar') + ' li.pk-brak');
+await p.fill(src('Sąd Najwyższy') + ' input', 'iii czp  25/11'); await p.click(src('Sąd Najwyższy') + ' button:text-is("Pobierz")'); await p.waitForSelector(src('Sąd Najwyższy') + ' li.pk-dodano');
+await p.fill(src('Portal Orzeczeń') + ' input', 'I C 100/15'); await p.click(src('Portal Orzeczeń') + ' button:text-is("Pobierz")'); await p.waitForSelector(src('Portal Orzeczeń') + ' li.pk-dodano');
+const got = await p.evaluate(async () => (await (await import('./js/core/documents.js')).listDocs()).filter(d => /eur-lex|sn\.pl|orzeczenia\.ms/.test(d.sourceUrl || '')).map(d => ({ n: d.name, t: d.tags, l: d.license, u: d.sourceUrl })));
+ok(got.some(d => d.u.includes('CELEX:32016R0679') && d.t.includes('prawo UE') && d.l.startsWith('dokument urzędowy UE')), 'Cellar: akt UE po numerze CELEX (kategoria prawo UE, licencja)');
+ok(got.filter(d => d.u.includes('sn.pl')).length === 1 && got.some(d => d.n === 'Orzeczenie SN III CZP 25/11 z 2011-10-18' && d.t.includes('Sąd Najwyższy')), 'SN: tylko dokładnie ta sygnatura (nie II CZP 25/11), treść z base64');
+ok(got.filter(d => d.u.includes('orzeczenia.ms')).length === 1 && (await p.textContent(src('Portal Orzeczeń') + ' li.pk-dodano')).includes('sygnatura w 2 sądach'), 'portal orzeczeń: pobrane tylko dokument z dokładnie tą sygnaturą');
 
 console.log('Profile');
 await p.goto(BASE + '#pulpit'); await p.waitForSelector('.profilecard');

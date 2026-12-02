@@ -25,7 +25,7 @@ export const SECTIONS = [
   { id: 'krok-po-kroku', group: 'Start', title: 'Krok po kroku', topics: ['start', 'pulpit'], body: [
     ['p', 'AI uczy się w dwóch etapach: najpierw <b>języka</b> (z dokumentów), potem <b>odpowiadania</b> (z rozmów wzorcowych). Dalej uczy się z rozmów w czacie, które poprawiasz.'],
     ['steps', [
-      ['Research', 'Dodaj źródła dokumentów (strony www, API aktów prawnych Sejmu, inne API; gotowy katalog: UOKiK, UODO, KNF, ZUS, KIS, SAOS, Sejm oraz tekst ogólny – stenogramy Sejmu i Wikipedia) i sprawdzaj je: co nowe, co się zmieniło, czy dokument już masz. Nowe dokumenty pobierasz prosto do biblioteki. Ten krok jest opcjonalny – pliki możesz też wgrywać ręcznie.'],
+      ['Research', 'Dodaj źródła dokumentów (strony www, API aktów prawnych Sejmu, inne API; gotowy katalog: UOKiK, UODO, KNF, ZUS, KIS, SAOS, Sejm, akty UE (Cellar), SN, portal orzeczeń sądów powszechnych, CBOSA oraz tekst ogólny – stenogramy Sejmu i Wikipedia) i sprawdzaj je: co nowe, co się zmieniło, czy dokument już masz. Nowe dokumenty pobierasz prosto do biblioteki. Ten krok jest opcjonalny – pliki możesz też wgrywać ręcznie.'],
       ['Dokumenty', 'Wgraj ustawy, kodeksy, orzeczenia, artykuły (Word, OpenDocument, RTF, PDF, skany i zdjęcia przez OCR, .txt, .md, .html) i dopisz do nich opis. Tekst ogólny (nie prawniczy) oznacz polem „tekst ogólny”. Każdy plik trafia do bazy z ikonką, nazwą i datą.'],
       ['Formatowanie', 'Każdy wgrany dokument jest od razu przerabiany na dane do nauki. Obejrzyj wynik i raport zmian, a potem zatwierdź albo odrzuć. Do nauki trafiają tylko zatwierdzone.'],
       ['Nauka', 'Sieć czyta zatwierdzone dokumenty i uczy się przewidywać dalszy ciąg tekstu. Tak poznaje słownictwo i budowę przepisów. Wynik to <b>model bazowy</b>, który pisze „po prawniczemu”, ale nie umie jeszcze odpowiadać na pytania. Tekst ogólny dochodzi do ustalonego udziału (domyślnie 20%).'],
@@ -265,6 +265,45 @@ export const SECTIONS = [
       ['Zapisz pakiet do pliku / Wczytaj pakiet z pliku', 'wymiana pakietów między przeglądarkami i osobami (plik .json)'],
     ]],
   ] },
+  { id: 'katalog-tj', group: 'Dane', title: 'Pakiety z katalogu tekstów jednolitych', topics: ['katalog-tj', 'research.catalogUrl'], body: [
+    ['p', '<b>Katalog tekstów jednolitych</b> to lista obowiązujących tekstów jednolitych dla 15 dziedzin prawa (DR-01 … DR-15, łącznie ok. 3 tys. aktów) z numerami Dziennika Ustaw i zmianami ogłoszonymi po każdym tekście jednolitym. Panel bierze z niego tylko te dane.'],
+    ['steps', [
+      ['Otwórz', 'Research → Pakiety tematyczne → „Pakiet z katalogu t.j.”. Panel wczytuje listę dziedzin.'],
+      ['Wybierz dziedzinę', 'Np. „DR-04 Prawo pracy, ZUS i świadczenia”. Podgląd pokazuje akty z numerami t.j. i liczbą zmian po t.j.'],
+      ['Akty główne czy wszystkie', '„Tylko akty główne” = najważniejsze akty dziedziny oznaczone w katalogu (kodeksy, kluczowe ustawy; zwykle 10–45). „Wszystkie” to cały katalog dziedziny – często kilkaset aktów, za dużo dla małej sieci.'],
+      ['Utwórz pakiet', 'Powstaje pakiet „DR-04 … (katalog t.j.)”. Dalej jak z każdym pakietem: „Pobierz akty pakietu”, Formatowanie, nauka. Pobrane akty od razu dostają listę zmian po t.j. z katalogu.'],
+      ['Odśwież', '„Odśwież z katalogu” przy pakiecie pobiera bieżący katalog: nowe numery tekstów jednolitych (z przyciskiem „Pobierz nowy t.j. i oznacz stary”), nowe i usunięte akty. Twoje źródła, hasła Wikipedii i pytania w pakiecie zostają.'],
+    ]],
+    ['p', '<b>Gdzie jest katalog.</b> Kopia leży w tym repozytorium, w folderze <code>katalog-tj/</code> (dziedziny.json i dr-01.json … dr-15.json, tylko dane o aktach), i jest czytana z tej samej strony. Inny adres ustawisz w oknie „Pakiet z katalogu t.j.” → „Adres katalogu”.'],
+    ['p', '<b>Sprawdzanie i aktualizacja kopii</b> – skrypt na komputerze z internetem (Node.js), w folderze repozytorium:'],
+    ['table', ['Polecenie', 'Co robi'], [
+      ['<code>node tools/katalog-tj.mjs sprawdz</code>', 'pyta API ELI o każdy akt główny: czy jest nowszy tekst jednolity i jakie zmiany ogłoszono po t.j.; wypisuje różnice, nic nie zapisuje'],
+      ['<code>node tools/katalog-tj.mjs aktualizuj</code>', 'to samo i zapis do katalog-tj/ (nowe numery t.j., listy zmian, data aktualizacji)'],
+      ['<code>… dr-04 dr-02</code>', 'tylko wybrane dziedziny'],
+      ['<code>… --wszystkie</code>', 'cały katalog, nie tylko akty główne (ok. 3 tys. aktów – kilkanaście minut)'],
+    ]],
+    ['tip', 'Po aktualizacji: <code>node tests/run.js</code>, wpis w CHANGELOG.md, podbicie wersji i commit – nowe numery trafią na stronę. W panelu „Odśwież z katalogu” przy pakiecie pokaże wtedy nowe teksty jednolite. Dziedzina DR-16 nie ma katalogu aktów.'],
+    ['link', 'zmiany-po-tj', 'Zmiany po tekście jednolitym →'],
+  ] },
+  { id: 'zmiany-po-tj', group: 'Dane', title: 'Zmiany po tekście jednolitym', topics: ['zmiany-po-tj'], body: [
+    ['p', 'Tekst jednolity to stan aktu z jednego dnia. Nowelizacje ogłoszone <b>po nim</b> w nim nie są – np. Prawo bankowe (t.j. Dz.U. 2026 poz. 38) zmieniono potem kilka razy. Dokument w bibliotece jest wtedy w części nieaktualny, a „Sprawdź nowe teksty jednolite” tego nie wykryje, bo nowego t.j. jeszcze nie ma.'],
+    ['table', ['Skąd lista zmian', 'Jak'], [
+      ['Pakiet z katalogu t.j.', 'katalog podaje zmiany po t.j. z datami wejścia w życie – dokument dostaje je przy pobraniu'],
+      ['„Sprawdź zmiany po t.j.” w pakiecie', 'dla aktów pakietu, które są w bibliotece, panel pyta API ELI: akt bazowy obwieszczenia, jego „Akty zmieniające” ogłoszone po dacie tekstu jednolitego, plus sekcja „Nowelizacje po tekście jednolitym”; daty wejścia w życie z metadanych aktu'],
+    ]],
+    ['p', 'Dokument ze zmianami dostaje kategorię <b>zmiany po t.j.</b> (grupa „Stan”), a w Dokumentach i w oknie „Struktura” – uwagę z listą aktów zmieniających i datami („jeszcze nie obowiązuje”, gdy data jest w przyszłości). Jeśli jest już nowszy tekst jednolity, uwaga to mówi.'],
+    ['tip', 'Co z tym zrobić? Dla nauki języka zmiany zwykle nie przeszkadzają. Gdy model ma znać aktualne brzmienie, poczekaj na nowy tekst jednolity albo dodaj ustawy zmieniające jako osobne dokumenty. Filtr kategorii „zmiany po t.j.” w Dokumentach pokaże wszystkie takie akty.'],
+  ] },
+  { id: 'po-sygnaturze', group: 'Dane', title: 'Akty UE i orzeczenia po numerze albo sygnaturze', topics: ['po-sygnaturze', 'celex'], body: [
+    ['p', 'Trzy źródła z katalogu Researchu pobierają dokument po identyfikatorze: wpisz go w polu przy źródle i kliknij „Pobierz”.'],
+    ['table', ['Źródło', 'Co wpisać', 'Uwagi'], [
+      ['Prawo UE – Cellar', 'numer CELEX, np. 32016R0679 (RODO); wersja skonsolidowana np. 02016R0679-20160504', 'pełny akt po polsku z repozytorium Urzędu Publikacji UE (EUR-Lex blokuje pobieranie automatyczne); licencja: dokument urzędowy UE'],
+      ['Sąd Najwyższy (sn.pl)', 'sygnatura, np. III CZP 25/11', 'także orzeczenia bieżące (SAOS ma SN do 2016 r.); wyszukiwarka SN dopasowuje nieściśle, więc panel bierze tylko dokładnie tę sygnaturę'],
+      ['Portal Orzeczeń Sądów Powszechnych', 'sygnatura, np. I C 100/15', 'ta sama sygnatura bywa w wielu sądach – pobierane są wszystkie z dokładnie tą sygnaturą (do 10); adres portalu konkretnego sądu (np. orzeczenia.poznan.so.gov.pl) wpisz w „Edytuj” źródła'],
+    ]],
+    ['p', '<b>CBOSA</b> (orzeczenia NSA i WSA) jest w katalogu tylko jako strona: jej wyszukiwarka wymaga sesji i formularza, czego przeglądarka nie zrobi z innej strony. Orzeczenie zapisz ze strony CBOSA i wgraj w Dokumentach.'],
+    ['tip', 'Wszystko zależy od zgody serwisu na pobieranie z przeglądarki (CORS). „Sprawdź” przy źródle robi jedno próbne zapytanie: „działa” – pobieranie zadziała; „niedostępne / CORS” – serwis nie pozwala, pobierz dokument ręcznie.'],
+  ] },
   { id: 'research-eli', group: 'Dane', title: 'API aktów prawnych Sejmu (ELI)', topics: ['research-eli', 'eli'], body: [
     ['p', 'Kancelaria Sejmu udostępnia publiczne API z aktami prawnymi Dziennika Ustaw i Monitora Polskiego (api.sejm.gov.pl/eli). Każdy akt ma identyfikator ELI (np. <code>DU/2024/1061</code>), tytuł i datę ostatniej zmiany w API; tekst jest dostępny jako PDF, a dla wielu aktów także jako HTML.'],
     ['steps', [
@@ -274,6 +313,8 @@ export const SECTIONS = [
       ['Pobierz', 'Akt trafia do biblioteki z identyfikatorem ELI i datą zmiany (HTML, a gdy go nie ma – PDF).'],
     ]],
     ['tip', 'Zmieniony akt pobierasz jako nową wersję – poprzednia zostaje w bibliotece, możesz ją odrzucić w Formatowaniu.'],
+    ['p', '<b>Tekst aktu ze strony HTML.</b> Strona aktu w ELI ma znaczniki jednostek (artykuł, paragraf, ustęp, punkt). Tekst jednolity to obwieszczenie w dwóch częściach: „Treść obwieszczenia” przytacza przepisy ustaw zmieniających z ich własną numeracją, a dopiero „Załącznik – Tekst jednolity” to właściwy akt. Panel bierze tylko tę drugą część, pomija przypisy, a indeksy górne zapisuje znakami (art. 22¹, § 1¹). Przepis przytoczony wewnątrz innego zostaje w tej samej linii w cudzysłowie, żeby nie udawał artykułu aktu. Dzięki temu „Struktura” i nauka widzą tylko artykuły tego aktu.'],
+    ['tip', 'Akty pobrane przed wersją 0.16.0 mogły dostać też treść obwieszczenia. Pobierz je ponownie (usuń stary dokument i kliknij „Pobierz akty pakietu”), jeśli w „Strukturze” widzisz obce artykuły.'],
   ] },
   { id: 'dokumenty', group: 'Dane', title: 'Dokumenty', topics: ['dokumenty', 'opis-dokumentu', 'kodowanie', 'biblioteka'], body: [
     ['p', 'Zakładka „Dokumenty” to biblioteka wgranych plików. Każdy ma ikonkę rodzaju (TXT, HTML, MD, DOCX, ODT, RTF, PDF, IMG, wklejony tekst), nazwę, datę dodania, pole <b>adresu źródła</b>, pole <b>tekst ogólny</b> (plakietka „ogólny”, zob. „Tekst ogólny”) i pole <b>opisu</b>, w którym możesz zapisać, co to jest i skąd pochodzi (np. „Kodeks cywilny, tekst jednolity pobrany z ISAP 13.11.2026”).'],
@@ -462,6 +503,15 @@ export const SECTIONS = [
     ['table', ['Dostrajasz od', 'Kiedy'], [['modelu bazowego', 'pierwszy raz albo po nowej nauce na dokumentach'], ['modelu dostrojonego', 'kolejna runda po dodaniu nowych rozmów (np. z historii czatu)']]],
     ['tip', 'Przy kolejnej rundzie ucz na całym zestawie (starych i nowych rozmowach), nie tylko na nowych – inaczej sieć zapomni wcześniejsze odpowiedzi.'],
     ['p', 'Dostrajanie liczy się tak samo jak nauka: w tle, w otwartej karcie. Możesz w tym czasie przechodzić po menu (kropka przy „Dostrajaniu”), ale nie zamykaj karty. Na końcu przycisk „Ustaw jako aktywny i otwórz czat”.'],
+  ] },
+  { id: 'sprawdzanie-przepisow', group: 'Rozmowa', title: 'Sprawdzanie przepisów w odpowiedzi', topics: ['sprawdzanie-przepisow', 'chat.checkRefs'], body: [
+    ['p', 'Mała sieć łatwo myli numery artykułów. Dlatego pod odpowiedzią czat sprawdza każdy powołany przepis (np. „art. 385¹ § 1 k.c.”, „art. 69 Prawa bankowego”) w <b>zatwierdzonych</b> dokumentach biblioteki. Zasada: <i>lepiej brak numeru artykułu niż zły numer</i>.'],
+    ['table', ['Znak', 'Znaczy', 'Co zrobić'], [
+      ['✓ (zielony, klikalny)', 'akt jest w bibliotece i ma taki artykuł', 'kliknij, aby zobaczyć przepis w „Strukturze” – i sprawdź, czy treść pasuje do odpowiedzi'],
+      ['✗ (czerwony)', 'akt jest w bibliotece, ale nie ma w nim takiego artykułu', 'numer prawdopodobnie zmyślony: oceń odpowiedź ✗ albo ✎ i popraw ją'],
+      ['? (szary)', 'aktu nie ma w bibliotece albo nie podano, którego aktu dotyczy („art. 5”)', 'nie da się sprawdzić; dodaj akt do biblioteki albo traktuj numer ostrożnie'],
+    ]],
+    ['tip', '✓ znaczy tylko, że taki artykuł istnieje – nie, że mówi to, co napisał model. Akt rozpoznawany jest po skrócie (k.c., k.p.c., k.p., k.k., pr. bank., u.k.k., u.k.h., RODO …) albo po nazwie dokumentu. Wyłączysz to w ustawieniach czatu (⚙): „Sprawdzaj przepisy w odpowiedzi”.'],
   ] },
   { id: 'czat', group: 'Rozmowa', title: 'Czat i jego ustawienia', topics: ['czat', 'oceny', 'chat.temp', 'chat.maxTokens', 'chat.turns', 'chat.save'], body: [
     ['p', '<b>Z biblioteki.</b> Pod odpowiedzią modelu czat pokazuje fragmenty zatwierdzonych dokumentów najlepiej pasujące do pytania (wyszukiwanie po słowach, odmiany typu „urlop / urlopu / urlopie” są traktowane jak jedno słowo). To dokładny tekst dokumentu – nie odpowiedź modelu – z odnośnikiem do dokumentu. Tekst ogólny i dokumenty „nieaktualne” mają mniejszą wagę i są oznaczone. Ile fragmentów pokazywać, ustawisz pod ⚙ (0 = wyłączone; zob. „Wyszukiwanie w bibliotece”).'],

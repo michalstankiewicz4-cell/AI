@@ -3,15 +3,18 @@
 
 import { h, help, toast, confirmBox, modal, num, date, clear, plural, pickFiles, download as saveFile } from '../ui/dom.js';
 import { listSources, saveSource, deleteSource, newSource, hostOf, sourcesFromDocuments, docsOfSource, checkSource,
-  downloadToLibrary, eliTextUrl, checkUrl, checkDocChanged, ELI_API, PUBLISHERS, catalogMissing, addFromCatalog, downloadWiki, downloadEliAct, downloadWikiTitle, findNewerConsolidated, isSaos, saosUrl, downloadSaosJudgment } from '../core/sources.js';
+  downloadToLibrary, eliTextUrl, checkUrl, checkDocChanged, ELI_API, PUBLISHERS, catalogMissing, addFromCatalog, downloadWiki, downloadEliAct, downloadWikiTitle, findNewerConsolidated, isSaos, saosUrl, downloadSaosJudgment, changesAfterTj, downloadCelex, downloadSnJudgment, downloadMsJudgment, LOOKUP } from '../core/sources.js';
 import { listPacks, savePack, deletePack, packToFile, packFromFile } from '../core/packs.js';
 import { listDialogs, addQuestionDrafts } from '../core/dialogs.js';
-import { listDocs, addDoc, mergeTags, markOutdated } from '../core/documents.js';
+import { listDocs, addDoc, mergeTags, markOutdated, setChangesAfter, changesText } from '../core/documents.js';
+import { listDomains, fetchCatalog, catalogToPack, refreshPack } from '../core/tjcatalog.js';
+import { settings, saveSettings } from '../core/settings.js';
+import { fieldsForm } from '../ui/form.js';
 import { tagChips } from '../ui/tags.js';
 import { go } from '../main.js';
 
 const STATUS_TXT = { dodano: 'dodano', jest: 'już jest', zmieniony: 'nowa wersja', 'inny-tytul': 'pominięto – inny tytuł niż w pakiecie', brak: 'brak takiego artykułu', blad: 'błąd' };
-const KIND = { eli: 'API ELI', api: 'API (JSON)', steno: 'stenogramy Sejmu', wiki: 'Wikipedia', www: 'strona www' };
+const KIND = { eli: 'API ELI', api: 'API (JSON)', steno: 'stenogramy Sejmu', wiki: 'Wikipedia', www: 'strona www', celex: 'akty UE po numerze CELEX', sn: 'SN po sygnaturze', msportal: 'sądy powszechne po sygnaturze' };
 
 export default {
   id: 'research', title: 'Research', icon: '🔎',
@@ -70,7 +73,8 @@ export default {
       const tagsIn = h('input', { type: 'text', value: (s.tags || []).join(', '), placeholder: 'np. Prawo pracy, orzeczenie' });
       const kind = h('select', { onchange: () => { eliBox.hidden = kind.value !== 'eli'; if (kind.value === 'eli' && !url.value) url.value = ELI_API; } },
         h('option', { value: 'www', selected: s.kind === 'www' }, 'strona www z dokumentami'), h('option', { value: 'eli', selected: s.kind === 'eli' }, 'API aktów prawnych Sejmu (ELI)'), h('option', { value: 'api', selected: s.kind === 'api' }, 'API (JSON) – inne'),
-        h('option', { value: 'steno', selected: s.kind === 'steno' }, 'stenogramy Sejmu (API Sejmu)'), h('option', { value: 'wiki', selected: s.kind === 'wiki' }, 'Wikipedia (API MediaWiki)'));
+        h('option', { value: 'steno', selected: s.kind === 'steno' }, 'stenogramy Sejmu (API Sejmu)'), h('option', { value: 'wiki', selected: s.kind === 'wiki' }, 'Wikipedia (API MediaWiki)'),
+        h('option', { value: 'celex', selected: s.kind === 'celex' }, 'akty UE po numerze CELEX (Cellar)'), h('option', { value: 'sn', selected: s.kind === 'sn' }, 'Sąd Najwyższy po sygnaturze (sn.pl)'), h('option', { value: 'msportal', selected: s.kind === 'msportal' }, 'portal orzeczeń sądów powszechnych po sygnaturze'));
       eliBox.hidden = s.kind !== 'eli';
       const close = modal(src ? `Źródło: ${s.name}` : 'Nowe źródło',
         h('div.fields', h('div.field', h('label', 'Nazwa'), name), h('div.field', h('label', 'Rodzaj', help('Strona www: panel szuka na niej linków do dokumentów (PDF, Word, HTML…). API ELI: lista aktów Dziennika Ustaw albo Monitora Polskiego z wybranych lat, z datą ostatniej zmiany każdego aktu. API (JSON): dowolne API zwracające JSON – sprawdzane jest, czy działa, ile ma pozycji i czy coś się zmieniło.', 'research-zrodla')), kind)),
@@ -178,7 +182,8 @@ export default {
             const [f] = await pickFiles('.json,application/json', false); if (!f) return;
             try { const p = packFromFile(JSON.parse(await f.text())); if ((await listPacks()).some(x => x.id === p.id) && !await confirmBox('Pakiet już jest', `Pakiet „${p.name}” (${p.id}) już jest. Zastąpić go wczytanym?`, 'Zastąp')) return; await savePack(p); toast(`Wczytano pakiet „${p.name}”.`, 'ok'); draw(); }
             catch (e) { toast(`${f.name}: ${e.message}`, 'error', 8000); }
-          } }, 'Wczytaj pakiet z pliku')),
+          } }, 'Wczytaj pakiet z pliku'),
+          h('button.ghost.small', { type: 'button', onclick: () => catalogPackModal() }, 'Pakiet z katalogu t.j.')),
         ...packs.map(pk => {
           // źródła pakietu, które już są na liście (np. z katalogu), a nie mają kategorii pakietu – dostaną ją przy „Dodaj źródła pakietu”
           const sameSrc = (x, c) => x.name === c.name || (x.kind === c.kind && x.url === c.url && (!c.eli || (x.eli && x.eli.publisher === c.eli.publisher && (x.eli.filter || '') === (c.eli.filter || ''))));
@@ -228,9 +233,53 @@ export default {
             head.textContent = found ? `Nowsze teksty jednolite: ${found}. Pobranie podmienia akt w pakiecie, a starą wersję w bibliotece oznacza jako „nieaktualny”.` : 'Wszystkie akty z pakietu są w najnowszym tekście jednolitym (sprawdzono ostatnie 5 lat).';
             btn.disabled = false;
           };
+          // zmiany ogłoszone po tekście jednolitym (API ELI) – dla aktów pakietu, które są w bibliotece
+          const checkChanges = async btn => {
+            btn.disabled = true; clear(out);
+            const inLib = pk.acts.map(a => ({ a, docs: docs.filter(d => d.eli === a.eli) })).filter(x => x.docs.length);
+            const head = h('p.status', `Sprawdzam zmiany po tekście jednolitym: 0 z ${inLib.length}…`), ul = h('ul.packlog'); out.append(head, ul);
+            let withCh = 0, i = 0;
+            for (const { a, docs: ds } of inLib) {
+              head.textContent = `Sprawdzam zmiany po tekście jednolitym: ${++i} z ${inLib.length}…`;
+              let r; try { r = await changesAfterTj(a.eli); } catch (e) { ul.append(h('li.pk-blad', `${a.eli} (${a.note}) – błąd: ${e.message}`)); continue; }
+              for (const d of ds) await setChangesAfter(d, { from: 'eli', ...r });
+              const now = r.changes.filter(c => !c.pending).length, later = r.changes.length - now;
+              if (r.changes.length) withCh++;
+              ul.append(h('li' + (r.changes.length ? '.pk-zmieniony' : '.pk-jest'), { title: changesText(r) || null },
+                `${a.eli} (${a.note}) – ${r.changes.length ? `zmiany po t.j.: obowiązujące ${now}${later ? `, wejdą w życie później ${later}` : ''} (${r.changes.map(c => c.eli).join(', ')})` : 'bez zmian po t.j.'}${r.newerTj.length ? ` · jest nowszy t.j.: ${r.newerTj.join(', ')}` : ''}`));
+            }
+            head.textContent = inLib.length ? `Sprawdzono ${inLib.length} ${plural(inLib.length, 'akt', 'akty', 'aktów')}: ze zmianami po t.j. ${withCh}. Dokumenty dostały kategorię „zmiany po t.j.” (lista w podpowiedzi plakietki w Dokumentach).` : 'Żaden akt pakietu nie jest jeszcze w bibliotece – najpierw „Pobierz akty pakietu”.';
+            await refresh(); btn.disabled = false;
+          };
+          // pakiet z katalogu t.j.: nowe numery t.j. z bieżącego katalogu
+          const refreshCatalog = async btn => {
+            btn.disabled = true; clear(out); out.append(h('p.status', 'Pobieram bieżący katalog tekstów jednolitych…'));
+            let r; try { r = await refreshPack(pk); } catch (e) { clear(out); out.append(h('p.status.pk-blad', 'Nie udało się: ' + e.message)); btn.disabled = false; return; }
+            await savePack(r.pack); clear(out);
+            const { renumbered, added, removed } = r.diff, ul = h('ul.packlog');
+            out.append(h('p.status', renumbered.length + added.length + removed.length ? `Zaktualizowano pakiet: nowe numery t.j. ${renumbered.length}, nowe akty ${added.length}, usunięte z katalogu ${removed.length}.` : 'Pakiet jest zgodny z bieżącym katalogiem tekstów jednolitych.'), ul);
+            for (const x of renumbered) {
+              const li = h('li.pk-zmieniony', `${x.note}: ${x.from} → ${x.to} `);
+              li.append(h('button.small', { type: 'button', onclick: async e => {
+                e.currentTarget.disabled = true; li.append(h('span.note', ' pobieram…'));
+                const a = r.pack.acts.find(y => y.eli === x.to), d = await downloadEliAct(x.to, { expect: a && a.expect, tags: [pk.name], description: `${x.note}. ELI ${x.to}. Pakiet: ${pk.name}.` });
+                if (d.doc && a && a.changes) await setChangesAfter(d.doc, { from: 'katalog', changes: a.changes });
+                if (d.status === 'dodano' || d.status === 'jest') { const old = (await listDocs()).filter(y => y.eli === x.from); await markOutdated(old, `nowszy tekst jednolity ${x.to}`); li.lastChild.textContent = ` pobrano${old.length ? '; poprzednia wersja oznaczona jako „nieaktualny”' : ''}.`; }
+                else li.lastChild.textContent = ` ${STATUS_TXT[d.status] || d.status}${d.error ? ': ' + d.error : ''}`;
+              } }, 'Pobierz nowy t.j. i oznacz stary'));
+              ul.append(li);
+            }
+            for (const a of added) ul.append(h('li.pk-dodano', `nowy w katalogu: ${a.eli} (${a.note})`));
+            for (const a of removed) ul.append(h('li.pk-jest', `nie ma go już w katalogu (zostaje w bibliotece): ${a.eli} (${a.note})`));
+            out.append(h('div.row.end', h('button.ghost.small', { type: 'button', onclick: () => draw() }, 'Pokaż zaktualizowany pakiet')));
+            btn.disabled = false;
+          };
+          const cat = pk.origin && pk.origin.catalog;
           return h('section.pack',
             h('div.row.wrap', h('b', pk.name), pk.builtin ? h('span.badge', pk.edited ? 'wbudowany, zmieniony' : 'wbudowany') : h('span.badge', 'własny'),
-              h('span.badge', `${pk.sources.length} źródeł`), h('span.badge', `${pk.acts.length} aktów`), h('span.badge.gen', `${pk.wiki.length} haseł Wikipedii (ogólne)`), h('span.badge', `${(pk.questions || []).length} pytań`), h('span.sp'),
+              h('span.badge', `${pk.sources.length} źródeł`), h('span.badge', `${pk.acts.length} aktów`), h('span.badge.gen', `${pk.wiki.length} haseł Wikipedii (ogólne)`), h('span.badge', `${(pk.questions || []).length} pytań`),
+              cat ? h('span.badge', { title: `Pakiet z katalogu tekstów jednolitych, stan z ${cat.at}` }, `katalog t.j. · ${cat.at}`) : null, h('span.sp'),
+              cat ? h('button.ghost.small', { type: 'button', onclick: e => refreshCatalog(e.currentTarget) }, 'Odśwież z katalogu') : null,
               h('button.ghost.small', { type: 'button', onclick: () => packEditor(pk) }, 'Edytuj pakiet'),
               h('button.ghost.small', { type: 'button', onclick: () => saveFile(`pakiet-${pk.id}.json`, JSON.stringify(packToFile(pk), null, 1)) }, 'Zapisz pakiet do pliku'),
               !pk.builtin || pk.edited ? h('button.ghost.small.danger', { type: 'button', onclick: async () => { if (await confirmBox(pk.builtin ? 'Przywrócić wbudowany pakiet?' : 'Usunąć pakiet?', pk.builtin ? `Twoje zmiany w „${pk.name}” zostaną usunięte.` : `„${pk.name}” zniknie z listy (dokumenty i źródła zostają).`, pk.builtin ? 'Przywróć' : 'Usuń', true)) { await deletePack(pk.id); draw(); } } }, pk.builtin ? 'Przywróć wbudowany' : 'Usuń pakiet') : null),
@@ -238,12 +287,56 @@ export default {
             missLine,
             h('div.row.wrap',
               h('button.ghost', { type: 'button', disabled: !srcMiss.length && !toTag.length, onclick: async () => { for (const c of srcMiss) await addFromCatalog({ ...c, tags: mergeTags(c.tags, [pk.name]) }); for (const { x, c } of toTag) { x.tags = mergeTags(x.tags, c.tags, [pk.name]); await saveSource(x); } toast(`Pakiet „${pk.name}”: dodano ${srcMiss.length} źródeł` + (toTag.length ? `, dopisano kategorię do ${toTag.length} istniejących` : '') + '.', 'ok'); draw(); } }, `Dodaj źródła pakietu (${srcMiss.length + toTag.length})`),
-              h('button', { type: 'button', disabled: !actsMiss.length, onclick: e => run(e.currentTarget, 'Akty prawne', actsMiss, { label: a => `${a.eli} (${a.note})`, run: a => downloadEliAct(a.eli, { expect: a.expect, tags: [pk.name], description: `${a.note}. ELI ${a.eli}. Pakiet: ${pk.name}.` }) }) }, `Pobierz akty pakietu (${actsMiss.length})`),
+              h('button', { type: 'button', disabled: !actsMiss.length, onclick: e => run(e.currentTarget, 'Akty prawne', actsMiss, { label: a => `${a.eli} (${a.note})`, run: async a => { const r = await downloadEliAct(a.eli, { expect: a.expect, tags: [pk.name], description: `${a.note}. ELI ${a.eli}. Pakiet: ${pk.name}.` }); if (r.doc && a.changes) await setChangesAfter(r.doc, { from: 'katalog', changes: a.changes }); return r; } }) }, `Pobierz akty pakietu (${actsMiss.length})`),
               h('button', { type: 'button', disabled: !wikiMiss.length, onclick: e => run(e.currentTarget, 'Hasła Wikipedii', wikiMiss, { label: t => t, run: t => downloadWikiTitle(t, { tags: [pk.name], description: `Pakiet: ${pk.name}.` }) }) }, `Pobierz hasła Wikipedii (${wikiMiss.length})`),
               h('button.ghost', { type: 'button', disabled: !qMiss.length, onclick: async () => { const r = await addQuestionDrafts(qMiss, pk.name); toast(`Dodano ${r.added} ${plural(r.added, 'pytanie', 'pytania', 'pytań')} do rozmów wzorcowych (do uzupełnienia odpowiedzi).`, 'ok', 6000); draw(); } }, `Dodaj pytania do rozmów wzorcowych (${qMiss.length})`),
-              h('button.ghost', { type: 'button', disabled: !pk.acts.some(a => a.tj !== '-'), onclick: e => checkTj(e.currentTarget) }, 'Sprawdź nowe teksty jednolite')),
+              h('button.ghost', { type: 'button', disabled: !pk.acts.some(a => a.tj !== '-'), onclick: e => checkTj(e.currentTarget) }, 'Sprawdź nowe teksty jednolite'),
+              h('button.ghost', { type: 'button', disabled: !pk.acts.length, onclick: e => checkChanges(e.currentTarget) }, 'Sprawdź zmiany po t.j.')),
             out);
         }));
+    }
+
+    // Pakiet z katalogu tekstów jednolitych: wybór dziedziny DR-01…DR-15, akty główne albo wszystkie
+    async function catalogPackModal() {
+      const status = h('p.note', 'Wczytuję listę dziedzin…'), sel = h('select', { 'aria-label': 'Dziedzina', disabled: true }), prev = h('div.catprev');
+      const core = h('input', { type: 'checkbox', checked: true }), make = h('button', { type: 'button', disabled: true }, 'Utwórz pakiet');
+      let domains = [], rows = null;
+      const showPrev = () => {
+        clear(prev); if (!rows) return;
+        const pick = core.checked ? rows.filter(r => r.core) : rows, ch = pick.filter(r => r.changes.length).length;
+        prev.append(h('p.note', `Akty w pakiecie: ${num(pick.length)} z ${num(rows.length)} w katalogu dziedziny; ze zmianami po t.j.: ${num(ch)}.${pick.length > 60 ? ' To dużo jak na małą sieć – rozważ same akty główne.' : ''}`),
+          h('ul.packlog.catlist', pick.slice(0, 80).map(r => h('li', { title: r.changes.map(c => `${c.eli}${c.from ? ' od ' + c.from : ''}${c.pending ? ' (jeszcze nie obowiązuje)' : ''}`).join('\n') || null },
+            `${r.eli} – ${r.short ? r.short + ' – ' : ''}${r.title}${r.original ? ' (akt pierwotny)' : ''}${r.changes.length ? ` · zmiany po t.j.: ${r.changes.length}` : ''}`)), pick.length > 80 ? h('li.note', `… i ${num(pick.length - 80)} więcej`) : null));
+        make.disabled = !pick.length;
+      };
+      const loadCat = async () => {
+        const d = domains.find(x => x.id === sel.value); rows = null; showPrev(); make.disabled = true; if (!d) return;
+        status.textContent = `Wczytuję katalog ${d.code}…`;
+        try { rows = await fetchCatalog(d); status.textContent = `${d.code} ${d.name}: ${d.topics}`; }
+        catch (e) { status.textContent = `${d.code}: ${e.message}`; }
+        showPrev();
+      };
+      const loadDomains = async () => {
+        status.textContent = 'Wczytuję listę dziedzin…'; clear(sel); sel.disabled = true;
+        try { domains = await listDomains(); sel.append(...domains.map(d => h('option', { value: d.id }, `${d.code} ${d.name}`))); sel.disabled = false; await loadCat(); }
+        catch (e) { status.textContent = `Nie udało się wczytać listy dziedzin: ${e.message}`; }
+      };
+      sel.onchange = loadCat; core.onchange = showPrev;
+      make.onclick = async () => {
+        const d = domains.find(x => x.id === sel.value); if (!d || !rows) return;
+        const pk = catalogToPack(d, rows, { coreOnly: core.checked }), old = (await listPacks()).find(x => x.id === pk.id);
+        if (old && !await confirmBox('Pakiet już jest', `Pakiet „${old.name}” już jest. Zastąpić jego listę aktów bieżącym katalogiem? Źródła, hasła Wikipedii i pytania zostaną.`, 'Zastąp')) return;
+        const saved = await savePack(old ? { ...pk, name: old.name, sources: old.sources, wiki: old.wiki, questions: old.questions } : pk);
+        close(); toast(`Utworzono pakiet „${saved.name}” (${saved.acts.length} aktów).`, 'ok'); draw();
+      };
+      const close = modal('Pakiet z katalogu t.j.',
+        h('p', 'Katalog obowiązujących tekstów jednolitych dla 15 dziedzin prawa (DR-01 … DR-15). Z katalogu powstaje pakiet: akty do pobrania z Dziennika Ustaw (ELI) razem z listą zmian ogłoszonych po tekście jednolitym.',
+          help('„Akty główne” to najważniejsze akty dziedziny, oznaczone w katalogu (kodeksy, kluczowe ustawy). „Wszystkie” to cały katalog dziedziny – często kilkaset aktów, za dużo dla małej sieci.', 'katalog-tj')),
+        h('details', h('summary', 'Adres katalogu'), fieldsForm('research', settings().research, { onChange: () => saveSettings(settings()) }),
+          h('div.row.end', h('button.ghost.small', { type: 'button', onclick: loadDomains }, 'Wczytaj ponownie'))),
+        status, h('div.field', h('label', 'Dziedzina'), sel), h('label.check', core, ' Tylko akty główne'), prev,
+        h('div.row.end', make));
+      loadDomains();
     }
 
     // Edytor pakietu: nazwa, opis, źródła (z listy Researchu), akty (ELI | słowo w tytule | opis), hasła Wikipedii, typowe pytania
@@ -276,6 +369,22 @@ export default {
         } }, 'Zapisz pakiet')));
     }
     const slugify = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'pakiet';
+
+    // Pobieranie po numerze CELEX (akty UE) albo po sygnaturze (SN, portal sądów powszechnych)
+    function lookupView(s) {
+      const out = h('ul.packlog'), inp = h('input', { type: 'text', placeholder: LOOKUP[s.kind], 'aria-label': LOOKUP[s.kind], onkeydown: e => e.key === 'Enter' && go_() });
+      const btn = h('button.small', { type: 'button', onclick: () => go_() }, 'Pobierz');
+      async function go_() {
+        const v = inp.value.trim(); if (!v) return; btn.disabled = true;
+        const li = h('li', `${v} …`); out.prepend(li);
+        const fn = { celex: downloadCelex, sn: downloadSnJudgment, msportal: (x, o) => downloadMsJudgment(x, { ...o, host: hostOf(s.url) || 'orzeczenia.ms.gov.pl' }) }[s.kind];
+        let r; try { r = await fn(v, { tags: s.tags || [] }); } catch (e) { r = { status: 'blad', error: e.message }; }
+        li.className = 'pk-' + r.status; li.textContent = `${v} – ${r.status === 'brak' ? 'nie znaleziono' : STATUS_TXT[r.status] || r.status}${r.title && r.title !== v ? ': ' + r.title : ''}${r.error ? ' (' + r.error + ')' : ''}`;
+        if (r.doc) li.append(' ', h('a', { href: '#formatowanie/' + r.doc.id }, 'w Formatowaniu →'));
+        btn.disabled = false; inp.select();
+      }
+      return h('div.row.wrap', inp, btn, out);
+    }
 
     // SAOS: lista orzeczeń z wyszukiwania + pobieranie pełnej treści do biblioteki
     function saosView(s, L) {
@@ -315,7 +424,7 @@ export default {
             h('button.small', { type: 'button', onclick: () => checkOne(s, st) }, 'Sprawdź'),
             h('button.ghost.small', { type: 'button', onclick: () => editSource(s) }, 'Edytuj'),
             h('button.ghost.small.danger', { type: 'button', onclick: async () => { if (await confirmBox('Usunąć źródło?', `${s.name} — dokumenty pobrane z niego zostają w bibliotece.`, 'Usuń', true)) { await deleteSource(s.id); draw(); } } }, 'Usuń')),
-          s.description ? h('p.note', s.description) : null, lastLine(s), s.kind === 'eli' ? actsView(s) : s.kind === 'api' ? apiView(s) : s.kind === 'wiki' ? wikiView(s) : linksView(s)));
+          s.description ? h('p.note', s.description) : null, lastLine(s), s.kind === 'eli' ? actsView(s) : s.kind === 'api' ? apiView(s) : s.kind === 'wiki' ? wikiView(s) : LOOKUP[s.kind] ? lookupView(s) : linksView(s)));
       }
       const fromDocs = await sourcesFromDocuments(all);
       if (fromDocs.length) extra.append(h('h3', 'Domeny z dokumentów, których nie ma na liście', help('Adresy źródła wpisane przy dokumentach wskazują strony, których nie ma jeszcze wśród źródeł.', 'research-zrodla')),

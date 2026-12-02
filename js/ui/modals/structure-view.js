@@ -1,6 +1,7 @@
 // Okno „Struktura i powiązania”: spis artykułów aktu, treść wybranego artykułu z klikalnymi odnośnikami
 // (także do innych aktów z biblioteki) i lista przepisów, które go cytują. Pobranie aktu jako JSONL.
 
+import { changesNote } from '../changes.js';
 import { h, clear, modal, download, num } from '../dom.js';
 import { listDocs } from '../../core/documents.js';
 import { buildGraph, findRefs, unitLabel, toJSONL } from '../../core/structure.js';
@@ -21,6 +22,8 @@ export async function structureView(docId, startArt = null) {
   let cur = startArt && it.articles.some(a => a.art === startArt) ? startArt : it.articles[0].art;
   function drawHead() {
     clear(head);
+    const note = changesNote(it.doc);
+    if (note) head.append(h('div.stchg', note));
     head.append(h('b', it.doc.name), it.short ? h('span.tag.c-blue', it.short) : null, h('span.note', `${num(it.articles.length)} artykułów`), h('span.sp'),
       history.length ? h('button.ghost.small', { type: 'button', onclick: () => { const [id, art] = history.pop(); show(g.find(id).doc, art, false); } }, '← Wstecz') : null,
       h('button.ghost.small', { type: 'button', onclick: () => download(`${(it.short || it.doc.name).replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40)}.jsonl`, toJSONL([it.doc]), 'application/x-ndjson') }, 'Pobierz JSONL'));

@@ -30,4 +30,7 @@ export default async function (t) {
   t.ok(caseFromJudgment({ text: 'bez części' }).error, 'orzeczenie bez części – pominięte z powodem');
   t.eq(autoLicense({ eli: 'DU/2026/1', name: 'x' }), 'dokument urzędowy (art. 4 pr. aut.)', 'licencja: akt = dokument urzędowy');
   t.eq(licenseProblems([{ tags: ['komentarz'], license: '' }, { tags: ['komentarz'], license: 'własne opracowanie' }, { tags: ['akt prawny'], license: '' }]).length, 1, 'licencja: komentarz bez wolnej licencji zgłoszony');
+  const sp = parseStructure('Art. 22. § 1. Pierwszy.\n§ 1¹. Wstawiony.\n§ 2. Drugi.\n\nArt. 23. A.\n\nArt. 24. B.');
+  t.eq(sp.units.filter(u => u.art === '22').map(u => u.par).join(), '1,1¹,2', 'paragraf z indeksem górnym (§ 1¹)');
+  t.eq(findRefs('art. 69 Prawa bankowego i art. 5 k.c.').map(r => r.raw).join(' | '), 'art. 69 Prawa bankowego | art. 5 k.c.', 'nazwa aktu w odnośniku kończy się przed „i art.”');
 }
